@@ -11297,34 +11297,41 @@ function vzStep(){const B=vzBoss();if(B&&B.hp<=0&&!B._vzDie2){B._vzDie2=1;state.
   state.vzHz=(state.vzHz||[]).filter(z=>vzZStep(B,z,pl,fight));
   if(fight){if(state.vzBH)vzBHStep(B,pl);if(state.vzCol)vzColStep(B,pl);if(state.vzZero)vzZeroStep(B,pl);}}
 // ================= 그리기 =================
-function vzPose(pose,f){const br=Math.sin(f*0.05)*0.8;let L=[-9.5,-40+br],R=[10,-41+br],lean=0,hd=0;
+function vzPose(pose,f){const br=Math.sin(f*0.05)*0.8;let L=[-10.5,-40+br],R=[17,-66+br],lean=0,hd=0,palm=1; // 기본: 한 손을 앞으로 들어 손바닥을 펼친 자세
   if(pose){const u=Math.max(0,Math.min(1,pose.u==null?1:pose.u)),k=pose.k,lp=(a,b)=>a+(b-a)*u;
-    if(k==='reach'){R=[lp(10,30),lp(-41,-62)];L=[lp(-9.5,-13),lp(-40,-50)];lean=lp(0,0.1);}
-    else if(k==='slash'){R=[lp(-4,28),lp(-90,-36)];L=[-13,-48];lean=lp(-0.05,0.16);}
-    else if(k==='raise'){R=[lp(10,13),lp(-41,-100)];L=[lp(-9.5,-11),lp(-40,-100)];lean=lp(0,-0.05);}
-    else if(k==='spread'){R=[lp(10,31),lp(-41,-62)];L=[lp(-9.5,-31),lp(-40,-62)];}
-    else if(k==='gaze'){R=[lp(10,22),lp(-41,-28)];L=[lp(-9.5,-22),lp(-40,-28)];lean=lp(0,0.16);hd=lp(0,1.5);}
-    else if(k==='claw'){R=[lp(10,22),lp(-41,-4)];L=[lp(-9.5,-14),lp(-40,-38)];lean=lp(0,0.32);}}
-  return{L,R,lean,hd};}
-function vzBody(x,y,S,P,o){o=o||{};const f=o.f||0,C=VZ_C,dir=o.dir||1,sp=vzPose(o.pose,f),wk=o.walk||0,ph=(o.wph||0),br=Math.sin(f*0.05)*0.8,eyes=o.eyes==null?1:o.eyes;
-  ctx.save();ctx.translate(x,y);ctx.scale(S*dir,S);
-  // 등에서 피어오르는 공허 가닥
-  const NW=P>=3?6:P>=2?4:3;for(let i=0;i<NW;i++){const sd=i%2?1:-1,q=f*0.06+i*1.7,bx=sd*(3+(i*3)%5)-1.5,by=-64+(i*5)%10,h=9+(i*5)%7+(P-1)*4;const pts=[[bx,by,1.9],[bx+Math.sin(q)*1.6+sd*0.8,by-h*0.45,1.4],[bx+Math.sin(q+1)*2.6+sd*1.2,by-h*0.8,0.8],[bx+Math.sin(q+2)*3.2+sd*1.4,by-h,0.25]];vlCap(pts,C.b1,0);}
-  ctx.save();ctx.rotate(sp.lean);
-  // 다리 (길고 가는 사람 다리)
-  for(const sd of[-1,1]){const lf=Math.max(0,Math.sin(ph+(sd<0?0:Math.PI)))*2.6*wk,sw=Math.sin(ph+(sd<0?0:Math.PI))*2.2*wk,hp=[sd*3.6,-45],kn=[sd*4+0.9+sw*0.5,-24-lf*0.6],an=[sd*4.2+0.5+sw,-3-lf],toe=[an[0]+4.8,-1.2-lf];
-    vlCap([[hp[0],hp[1],3.5],[kn[0],kn[1],2.4]],sd<0?C.k:C.b1,0);vlCap([[kn[0],kn[1],2.4],[an[0],an[1],1.5]],sd<0?C.k:C.b1,0);vlCap([[an[0]-0.6,an[1]+1,1.5],[toe[0],toe[1],0.9]],sd<0?C.k:C.b1,0);}
-  // 몸통
-  vlPoly([[-8.6,-69.5+br],[8.6,-69.5+br],[5.4,-52],[6.6,-43],[-6.6,-43],[-5.4,-52]],C.b0);vlPoly([[-8.6,-69.5+br],[-2.4,-69.5+br],[-3,-44],[-6.6,-43],[-5.4,-52]],C.k);vlDot(-8,-68+br,2.6,C.b0);vlDot(8,-68+br,2.6,C.b0);
-  // 팔 (길고 가는 팔 · 긴 손가락)
-  const arm=(sh,hd,front)=>{const dx=hd[0]-sh[0],dy=hd[1]-sh[1],d=Math.hypot(dx,dy)||1,L1=14.5,L2=14,dd=Math.min(d,L1+L2-0.5),A=Math.acos(Math.max(-1,Math.min(1,(L1*L1+dd*dd-L2*L2)/(2*L1*dd)))),b=Math.atan2(dy,dx),ea=b+A*(front?-1:1),el=[sh[0]+Math.cos(ea)*L1,sh[1]+Math.sin(ea)*L1],c=front?C.b1:C.k;
-    vlCap([[sh[0],sh[1],2.6],[el[0],el[1],1.9]],c,0);vlCap([[el[0],el[1],1.9],[hd[0],hd[1],1.3]],c,0);const fa=Math.atan2(hd[1]-el[1],hd[0]-el[0]);for(const s of[-0.38,0,0.38]){const a=fa+s,l=s?5:6.4;vlCap([[hd[0],hd[1],0.9],[hd[0]+Math.cos(a)*l*0.6,hd[1]+Math.sin(a)*l*0.6,0.6],[hd[0]+Math.cos(a+s*0.4)*l,hd[1]+Math.sin(a+s*0.4)*l,0.2]],c,0);}};
-  arm([-7.6,-67.5+br],sp.L,false);
-  // 목 · 머리 (매끈한 타원)
-  const hx=1.4+sp.hd,hy=-80.5+br;vlCap([[0.4,-69+br,2.5],[hx*0.6,-74+br,2.2]],C.b1,0);ctx.save();ctx.translate(hx,hy);ctx.scale(1,1.22);vlDot(0,0,5.5,C.b0);vlDot(-1.6,-0.6,3.6,C.k);ctx.restore();
-  arm([7.6,-67.5+br],sp.R,true);
-  // 눈: 하얗게 빛나는 두 줄
-  if(eyes>0){const ex=hx+1.4,w=Math.min(2,eyes);vlLn([[ex-3.8,hy-0.5],[ex-1.4,hy+0.2]],C.e,1.1*w);vlLn([[ex+0.6,hy+0.2],[ex+3.4,hy-0.5]],C.e,1.1*w);if(P>=3){vlLn([[ex-2.6,hy+0.9],[ex-3,hy+5.6]],C.e2,0.5);vlLn([[ex+2,hy+0.9],[ex+2.4,hy+5.2]],C.e2,0.5);}}
+    if(k==='reach'){R=[lp(17,31),lp(-66,-64)];L=[lp(-10.5,-13),lp(-40,-50)];lean=lp(0,0.1);}
+    else if(k==='slash'){R=[lp(-4,29),lp(-94,-36)];L=[-13,-48];lean=lp(-0.05,0.16);palm=0;}
+    else if(k==='raise'){R=[lp(17,13),lp(-66,-104)];L=[lp(-10.5,-11),lp(-40,-104)];lean=lp(0,-0.05);}
+    else if(k==='spread'){R=[lp(17,33),lp(-66,-64)];L=[lp(-10.5,-33),lp(-40,-64)];}
+    else if(k==='gaze'){R=[lp(17,24),lp(-66,-30)];L=[lp(-10.5,-24),lp(-40,-30)];lean=lp(0,0.16);hd=lp(0,1.5);palm=0;}
+    else if(k==='claw'){R=[lp(17,22),lp(-66,-4)];L=[lp(-10.5,-14),lp(-40,-38)];lean=lp(0,0.32);palm=0;}}
+  return{L,R,lean,hd,palm};}
+// 사람 실루엣: 어깨까지 오는 부스스한 머리 · 넓은 어깨의 긴 코트 · 작은 흰 점 같은 눈 · 펼친 손
+function vzBody(x,y,S,P,o){o=o||{};const f=o.f||0,C=VZ_C,dir=o.dir||1,sp=vzPose(o.pose,f),wk=o.walk||0,ph=(o.wph||0),br=Math.sin(f*0.05)*0.8,eyes=o.eyes==null?1:o.eyes,hx=1.3+sp.hd,hy=-81+br;
+  ctx.save();ctx.translate(x,y);ctx.scale(S*dir,S);ctx.save();ctx.rotate(sp.lean);
+  // 뒷머리: 어깨 근처까지 늘어진 숱 많은 머리
+  vlDot(hx-1.8,hy-0.6,7.4,C.k);vlDot(hx-5.2,hy+3.4,5.4,C.k);vlDot(hx+3.4,hy-3.6,5,C.k);
+  for(let i=0;i<8;i++){const a=1.75+i*0.16,ln=9+((i*5)%5)+(i>4?3:0),w=Math.sin(f*0.05+i*1.3)*0.8,bx=hx-2+Math.cos(a+0.6)*4.4,by=hy+1+Math.sin(a+0.6)*3.2;
+    const pts=[[bx,by,3],[bx+Math.cos(a)*ln*0.45+w*0.4,by+Math.sin(a)*ln*0.45,2.6],[bx+Math.cos(a)*ln*0.8+w,by+Math.sin(a)*ln*0.8+1,1.6],[bx+Math.cos(a+0.25)*ln+w*1.4,by+Math.sin(a+0.25)*ln+1.5,0.45]];vlCap(pts,C.k,0);}
+  // 다리 (코트 아래로)
+  for(const sd of[-1,1]){const s2=Math.sin(ph+(sd<0?0:Math.PI)),lf=Math.max(0,s2)*2.6*wk,sw=s2*2.2*wk,hp=[sd*3.8,-40],kn=[sd*4.2+0.9+sw*0.5,-22-lf*0.6],an=[sd*4.3+0.5+sw,-3-lf],toe=[an[0]+5,-1.2-lf];
+    vlCap([[hp[0],hp[1],3.6],[kn[0],kn[1],2.6]],sd<0?C.k:C.b1,0);vlCap([[kn[0],kn[1],2.6],[an[0],an[1],1.7]],sd<0?C.k:C.b1,0);vlCap([[an[0]-0.6,an[1]+1,1.8],[toe[0],toe[1],1.1]],sd<0?C.k:C.b1,0);}
+  // 긴 코트 (넓은 어깨 · 무릎 아래까지 · 뒤 자락이 흔들림)
+  {const sw=Math.sin(f*0.06)*1.2+wk*Math.sin(ph)*1.5;const coat=[[-11,-69+br],[11,-69+br],[9.6,-50],[10.4+sw*0.6,-30],[11.5+sw,-17],[5.5+sw*0.6,-16],[1.5,-26],[-2.5,-16],[-12.5+sw,-17.5],[-10.8+sw*0.6,-30],[-9.6,-50]];
+    vlPoly(coat,C.b0);vlPoly([[-11,-69+br],[-3,-69+br],[-4,-40],[-2.5,-16],[-12.5+sw,-17.5],[-10.8+sw*0.6,-30],[-9.6,-50]],C.k);
+    vlPoly([[-4.6,-71+br],[-1,-68+br],[-2.2,-63+br],[-6.5,-65+br]],C.b1);vlPoly([[4.6,-71+br],[1.2,-68+br],[2.4,-63+br],[6.8,-65+br]],C.b1);vlDot(-10,-67.5+br,3,C.b0);vlDot(10,-67.5+br,3,C.b0);}
+  // 팔: 두꺼운 코트 소매 · 손가락 다섯
+  const hand=(hd,fa,open)=>{vlDot(hd[0],hd[1],2.1,C.b1);const F=open?[[-1.35,3.4],[-0.62,4.8],[-0.2,5.5],[0.2,5.3],[0.6,4.6]]:[[-1.1,2.6],[-0.4,3.4],[0,3.6],[0.4,3.4],[0.75,3]];for(const [o,l] of F){const a=fa+o;vlCap([[hd[0]+Math.cos(a)*1.2,hd[1]+Math.sin(a)*1.2,0.8],[hd[0]+Math.cos(a)*l*0.6,hd[1]+Math.sin(a)*l*0.6,0.62],[hd[0]+Math.cos(a+(open?0:o*0.6))*l,hd[1]+Math.sin(a+(open?0:o*0.6))*l,0.3]],C.b1,0);}};
+  const arm=(sh,hd,front,open)=>{const dx=hd[0]-sh[0],dy=hd[1]-sh[1],d=Math.hypot(dx,dy)||1,L1=14.5,L2=14,dd=Math.min(d,L1+L2-0.5),A=Math.acos(Math.max(-1,Math.min(1,(L1*L1+dd*dd-L2*L2)/(2*L1*dd)))),b=Math.atan2(dy,dx),ea=b+A*(front?-1:1),el=[sh[0]+Math.cos(ea)*L1,sh[1]+Math.sin(ea)*L1],c=front?C.b1:C.k;
+    vlCap([[sh[0],sh[1],3.2],[el[0],el[1],2.6]],c,0);vlCap([[el[0],el[1],2.6],[hd[0],hd[1],1.9]],c,0);hand(hd,Math.atan2(hd[1]-el[1],hd[0]-el[0]),open);};
+  arm([-8.6,-67+br],sp.L,false,false);
+  // 머리 · 앞머리 (얼굴은 완전히 어둠)
+  vlCap([[0.6,-69+br,2.8],[hx*0.6,-74+br,2.5]],C.b1,0);ctx.save();ctx.translate(hx,hy);ctx.scale(1,1.2);vlDot(0,0,5.5,C.b0);ctx.restore();
+  for(let i=0;i<6;i++){const a=-2.9+i*0.36,w=Math.sin(f*0.05+i*1.7)*0.5,bx=hx-1+Math.cos(a)*4.6,by=hy-1.5+Math.sin(a)*5.2,tx=bx+Math.cos(a+1.2)*(3.5+(i%3)),ty=by+4.2+(i%2)*1.6;vlCap([[bx,by,2.4],[(bx+tx)/2+w,(by+ty)/2,1.6],[tx+w,ty,0.4]],C.k,0);}
+  for(const [sx,l] of [[-4.6,13],[-2,12],[5.8,9]]){const pts=[[hx+sx,hy-1,2.2],[hx+sx*1.15+Math.sin(f*0.05+sx)*0.6,hy+l*0.5,1.8],[hx+sx*1.25+Math.sin(f*0.05+sx+1)*0.9,hy+l,0.5]];vlCap(pts,C.k,0);}
+  arm([8.6,-67+br],sp.R,true,sp.palm);
+  // 눈: 어둠 속 작은 흰 점 두 개
+  if(eyes>0){const r=0.42+0.22*Math.min(2,eyes);vlDot(hx+0.2,hy+0.5,r,C.e);vlDot(hx+4.4,hy+0.2,r,C.e);if(P>=3){vlLn([[hx+0.2,hy+1.2],[hx,hy+4.6]],C.e2,0.4);vlLn([[hx+4.4,hy+1],[hx+4.6,hy+4.2]],C.e2,0.4);}}
   ctx.restore();ctx.restore();}
 let _vzA=null;
 function vzBodyPix(x,y,S,P,o,base){o=o||{};const sc=vlScaleNow(),E=S*sc;let k=1,Sb=E;if(base&&E>base){Sb=base;k=E/base;}const u=k/sc,x0=-Math.ceil(60*Sb)-4,y0=-Math.ceil(126*Sb)-4,w=-x0*2,h=Math.ceil(134*Sb)+8;
@@ -11332,15 +11339,15 @@ function vzBodyPix(x,y,S,P,o,base){o=o||{};const sc=vlScaleNow(),E=S*sc;let k=1,
   if(rim>0){if(!_vzA||_vzA.width<w||_vzA.height<h){_vzA=document.createElement('canvas');_vzA.width=Math.max(w,_vzA?_vzA.width:0);_vzA.height=Math.max(h,_vzA?_vzA.height:0);}
     const g=_vzA.getContext('2d');g.globalCompositeOperation='source-over';g.clearRect(0,0,_vzA.width,_vzA.height);g.drawImage(_vlPC,0,0,w,h,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle='#b8c4ff';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';
     const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;ctx.save();ctx.globalAlpha*=rim;for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])ctx.drawImage(_vzA,0,0,w,h,dx+ox*u,dy+oy*u,w*u,h*u);ctx.restore();ctx.imageSmoothingEnabled=sm;}
-  vlBlit(w,h,dx,dy,u);vlBloom(O,dx,dy,u,0.7);return{w,h,dx,dy,u};}
-function vzEyeGlow(x,y,S,dir,k){const ex=x+dir*2.8*S,ey=y-80.5*S;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(ex,ey,1,ex,ey,14*S*k);g.addColorStop(0,'rgba(240,246,255,'+Math.min(0.9,0.35*k)+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(ex-16*S*k,ey-16*S*k,32*S*k,32*S*k);ctx.restore();}
+  vlBlit(w,h,dx,dy,u);vlBloom(O,dx,dy,u,0.28);return{w,h,dx,dy,u};}
+function vzEyeGlow(x,y,S,dir,k,pose){const sp=vzPose(pose||null,state.t),ln=sp.lean,cs=Math.cos(ln),sn=Math.sin(ln);ctx.save();ctx.globalCompositeOperation='lighter';for(const ox of[1.5,5.7]){const lx=ox+sp.hd,ly=-80.6,ex=x+dir*(lx*cs-ly*sn)*S,ey=y+(lx*sn+ly*cs)*S,R=5.5*S*k;const g=ctx.createRadialGradient(ex,ey,0.5,ex,ey,R);g.addColorStop(0,'rgba(240,246,255,'+Math.min(0.85,0.4*k)+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(ex-R,ey-R,R*2,R*2);}ctx.restore();}
 function drawVz(a,x,y){const f=state.t,port=!a.boss&&a.team==null,P=a.vzPh||1;x=Math.round(x);y=Math.round(y);if(port){vzBodyPix(x,y+8,0.6,1,{f,rim:0.7,dir:-1});return;}
   if(a.hp<=0&&state.phase!=='fight'){const k=Math.min(1,(a._vzDie=(a._vzDie||0)+1)/100);ctx.save();ctx.globalAlpha*=1-k;vzBodyPix(x,y,VZ_S,P,{f:0,pose:{k:'spread',u:1},dir:a.vzDir||1,eyes:1-k});ctx.restore();if(f%2===0&&k<1)vzMote(x+(Math.random()-.5)*20,y-Math.random()*90,1,1);return;}
   if(a._vzWf!==f){a._vzWf=f;const mv=(a.walkT||0)!==a._vzWk;a._vzWk=a.walkT||0;a._vzWa=mv?Math.min(1,(a._vzWa||0)+0.2):(a._vzWa||0)*0.8;}
   const fade=a.vzFade==null?1:a.vzFade,dk=P>=2;ctx.save();ctx.globalAlpha*=(dk?0.25:0.35)*fade;vlPxEll(x,y+1,15,4.5,dk?'#b8c4ff':'#000');ctx.restore();
   if(f%(P>=3?3:5)===0&&fade>0.5){const dkc=dk?[VZ_E,'#8a94b8','#3a4058']:['#000000','#16161e','#3a3a46'];state.parts.push({x:x+(Math.random()-.5)*26,y:y-30-Math.random()*50,vx:(Math.random()-.5)*0.3,vy:-0.5-Math.random()*0.4,l:24,cs:dkc,sz:1});}
   if(fade>0.02){ctx.save();ctx.globalAlpha*=fade;const R=vzBodyPix(x,y,VZ_S,P,{f,pose:a.vzPose,dir:a.vzDir||1,walk:a._vzWa||0,wph:(a.walkT||0)*0.18,eyes:a.vzEye==null?1:a.vzEye});if(a.flash>0&&a.flash%2)vlBlit(R.w,R.h,R.dx,R.dy,R.u,dk?'lighter':'source-atop',0.35);ctx.restore();}
-  vzEyeGlow(x,y,VZ_S,a.vzDir||1,(a.vzEye||1)*(dk?1.2:0.6)*Math.max(0.35,fade));}
+  vzEyeGlow(x,y,VZ_S,a.vzDir||1,(a.vzEye||1)*(dk?1.2:0.6)*Math.max(0.35,fade),a.vzPose);}
 // ---- 전장: 하얀 공허 / 검은 공허 ----
 const _vzHall=[null,null];
 function vzHallCv(dk){const W=AR.w,H=AR.h;const c0=_vzHall[dk];if(c0&&c0.width===W&&c0.height===H)return c0;const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');let sd=dk?53:17;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};const P1=(x,y,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),1,1);};
@@ -11401,9 +11408,9 @@ function vzCine2(W){const t=W.t,f=state.t,fo=Math.min(1,t/8)*Math.min(1,(W.dur-t
   if(t>=104){const k=Math.min(1,(t-104)/10);ctx.save();ctx.globalAlpha=fo*k*0.85;ctx.fillStyle='#000';ctx.fillRect(0,PH-92,PW,58);ctx.fillStyle='#f6f8ff';ctx.fillRect(0,PH-92,PW*k,1);ctx.fillRect(PW*(1-k),PH-35,PW,1);ctx.restore();ctx.save();ctx.globalAlpha=fo*k;ctx.textAlign='center';ctx.font='20px Galmuri11';ctx.fillStyle='#f6f8ff';ctx.fillText('무광(無光)',PW/2,PH-62);ctx.font='9px Galmuri11';ctx.fillStyle='#b8c4ff';ctx.fillText('신의 빛이 꺼진다 · 이제 눈만 보인다',PW/2,PH-44);ctx.restore();ctx.textAlign='left';}
   ctx.restore();}
 function vzCine0(W){const t=W.t,f=state.t,fo=Math.min(1,t/6)*Math.min(1,(W.dur-t)/14);ctx.save();ctx.globalAlpha=fo;ctx.fillStyle='#000';ctx.fillRect(0,0,PW,PH);
-  const op=t<24?0:t<40?(t-24)/16:t>=118&&t<126?1-(t-118)/4:t>=126&&t<132?(t-126)/6:1,ey=PH*0.42;
-  for(const s of[-1,1]){const cx=PW/2+s*44,w=46,hh=Math.max(1,10*op);ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(cx,ey,2,cx,ey,70);g.addColorStop(0,'rgba(240,246,255,'+0.45*op+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(cx-80,ey-80,160,160);ctx.restore();
-    ctx.fillStyle='#f6f8ff';ctx.beginPath();ctx.moveTo(cx-w/2,ey+(s<0?-3:3)*op);ctx.quadraticCurveTo(cx,ey-hh,cx+w/2,ey+(s<0?3:-3)*op);ctx.quadraticCurveTo(cx,ey+hh*0.6,cx-w/2,ey+(s<0?-3:3)*op);ctx.fill();}
+  const op=t<24?0:t<40?(t-24)/16:t>=118&&t<126?1-(t-118)/4:t>=126&&t<132?(t-126)/6:1,Sc=3.4,cx=PW/2-18,cy=PH*0.4+81*Sc,ey=PH*0.4;
+  vzBodyPix(cx,cy,Sc,2,{f,dir:1,eyes:op*0.7,rim:0.35+0.3*op},1.7);
+  for(const ox of[1.5,5.7]){const ex=cx+ox*Sc;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(ex,ey,1,ex,ey,40);g.addColorStop(0,'rgba(240,246,255,'+0.55*op+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(ex-44,ey-44,88,88);ctx.restore();}
   for(let i=0;i<60;i++){const x=(i*61+f*0.4)%PW,y=(i*37+f*(0.3+(i%3)*0.2))%PH;ctx.globalAlpha=fo*0.4;ctx.fillStyle='#8a94b8';ctx.fillRect(Math.round(x),Math.round(y),1,1);}ctx.globalAlpha=fo;
   if(t>=140){const k=Math.min(1,(t-140)/20);ctx.save();ctx.globalAlpha=fo*k;ctx.strokeStyle='#f6f8ff';ctx.lineWidth=1;let sd=3;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};for(let i=0;i<9;i++){let x=PW/2,y=ey,a=rn()*6.283;ctx.beginPath();ctx.moveTo(x,y);for(let s=0;s<12*k;s++){a+=(rn()-.5)*0.9;x+=Math.cos(a)*14;y+=Math.sin(a)*14;ctx.lineTo(x,y);}ctx.stroke();}ctx.restore();}
   gwBar(1);
