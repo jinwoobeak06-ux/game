@@ -3065,7 +3065,7 @@ function cheatItems(){const L=[];const lk=()=>(INV.lskins=INV.lskins||[]);
 function cheatSet(it,on){const lk=()=>(INV.lskins=INV.lskins||[]);const own=nm=>{if(on&&WEAPONS.find(w=>w.name===nm&&w.unlock)&&!owned[nm]){owned[nm]=true;try{saveShop();}catch(e){}}};
   if(it.k==='ach'){for(const P of ACHD.pl)P.done[it.A.id]=on;achSave();}
   else if(it.k==='skin'){own(it.ch);if(!it.gr){const L=lk(),i=L.indexOf(it.id);if(on&&i<0)L.push(it.id);if(!on&&i>=0)L.splice(i,1);}invSave();}
-  else if(it.k==='awk'){own(it.id);INV.awk[it.id]=on;invSave();}}
+  else if(it.k==='awk'){own(it.id);INV.awk[it.id]=on;try{fsaCheat(it.id,on);}catch(e){}invSave();}}
 addEventListener('keydown',e=>{if(admEditing())return;
   if(state.cheatMenu){const M=state.cheatMenu,L=cheatItems();e.preventDefault();e.stopImmediatePropagation();
     if(e.code==='ArrowDown'||e.code==='KeyS')M.sel=(M.sel+1)%L.length;else if(e.code==='ArrowUp'||e.code==='KeyW')M.sel=(M.sel-1+L.length)%L.length;
@@ -3091,7 +3091,7 @@ function admTg(v){return v?'■ ':'□ ';}
 const ADM_CAT={
  chars:{nm:'캐릭터',list:()=>WEAPONS.filter(w=>!w.boss&&(w.shop||w.unlock)).map(w=>({nm:w.name,on:()=>!!owned[w.name],set:v=>{if(v)owned[w.name]=true;else delete owned[w.name];}})),save:()=>saveShop()},
  skins:{nm:'스킨',list:()=>{const L=[];for(const c in SKINS)for(const sk of SKINS[c]){if(!sk.id||sk.free)continue;L.push({nm:c+' · '+(sk.name||sk.id),on:()=>(INV.lskins||[]).includes(sk.id),set:v=>{INV.lskins=INV.lskins||[];const i=INV.lskins.indexOf(sk.id);if(v&&i<0)INV.lskins.push(sk.id);if(!v&&i>=0)INV.lskins.splice(i,1);}});}return L;},save:()=>invSave()},
- awk:{nm:'각성',list:()=>Object.keys(AWAKEN).map(nm=>({nm:nm+' · '+AWAKEN[nm].name,on:()=>!!INV.awk[nm],set:v=>{INV.awk[nm]=v;}})),save:()=>invSave()},
+ awk:{nm:'각성',list:()=>Object.keys(AWAKEN).map(nm=>({nm:nm+' · '+AWAKEN[nm].name,on:()=>!!INV.awk[nm],set:v=>{INV.awk[nm]=v;try{fsaCheat(nm,v);}catch(e){}}})),save:()=>invSave()},
  ach:{nm:'업적',list:()=>ACH.map(A=>({nm:A.name,on:()=>ACHD.pl?ACHD.pl[0].done[A.id]:ACHD.done[A.id],set:v=>{if(ACHD.pl)for(const P of ACHD.pl)P.done[A.id]=v;else ACHD.done[A.id]=v;}})),save:()=>achSave()},
 };
 const ADM_TOG=[['god','무적'],['nocd','쿨타임 없음 · 궁 무한'],['ohk','원킬 (피해 50배)'],['fast','이동 속도 업'],['monkey','도둑 원숭이 100% 등장']];
@@ -15161,7 +15161,8 @@ function fsaQStart(){const last={};for(const k in MATS)last[k]=(INV.mats&&INV.ma
 function fsaQProg(){const Q=fsaQ();if(!Q)return null;fsaQFix(Q);const N=fsaNeed(),g=N.filter(k=>Q.got[k]).length,ac=fsaAchCount(Q);return {N,g,ac,need:Q.need,ok:g>=N.length&&ac>=Q.need};}
 function fsaQWatch(){try{if(typeof INV==='undefined')return;INV.mats=INV.mats||{};INV.awk=INV.awk||{};
     // 예전 방식(재료)으로 한 각성은 풀고 재료를 돌려줌 — 이제는 퀘스트로만
-    if(INV.awk[FSA_NM]&&!(INV.fsQ&&INV.fsQ.done)){INV.awk[FSA_NM]=false;if(!INV.fsRef){INV.fsRef=1;INV.mats.sholy=(INV.mats.sholy||0)+4;if(INV.fsQ)INV.fsQ.last.sholy=INV.mats.sholy;try{lucLoot('미래시 각성 방법이 바뀌었어요 — 성스러운 빛 ×4를 돌려드렸어요','#ffd166');}catch(e){}}invSave();}
+    // (해금 메뉴 · 관리자 칸으로 직접 켠 각성은 건드리지 않음)
+    if(INV.awk[FSA_NM]&&!(INV.fsQ&&INV.fsQ.done)&&!INV.fsCheat){INV.awk[FSA_NM]=false;if(!INV.fsRefD){INV.fsRefD=1;if(!INV.fsRef){INV.mats.sholy=(INV.mats.sholy||0)+4;if(INV.fsQ)INV.fsQ.last.sholy=INV.mats.sholy;try{lucLoot('미래시 각성 방법이 바뀌었어요 — 성스러운 빛 ×4를 돌려드렸어요','#ffd166');}catch(e){}}}INV.fsRef=1;invSave();}
     const Q=fsaQ();if(!Q||Q.done)return;let ch=false;const N=fsaNeed();if(!Q.as||Q.need!==10){fsaQFix(Q);ch=true;}
     for(const k in MATS){const v=INV.mats[k]||0,l=Q.last[k]||0;if(v>l&&!Q.got[k]&&N.includes(k)){Q.got[k]=1;ch=true;try{lucLoot('영왕의 부름 · '+MATS[k].name+' ('+N.filter(q=>Q.got[q]).length+' / '+N.length+')','#9fd8ff');}catch(e){}}if(v!==l){Q.last[k]=v;ch=true;}}
     const ac=fsaAchCount(Q);if(ac!==(Q.ac||0)){Q.ac=ac;ch=true;if(ac<=Q.need)try{lucLoot('영왕의 부름 · 업적 '+ac+' / '+Q.need,'#9fd8ff');}catch(e){}}
@@ -15385,6 +15386,7 @@ function drawFsaTop(){const f=state.t,K=FSA_C[5];
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=0.6;px(x-8,y-8,FSA_C[2],16,16);ctx.globalAlpha=1;fsaEyeDraw(x,y-20,6,3,0,1,1,1);
     ctx.font='9px Galmuri11';ctx.textAlign='center';ctx.fillStyle=K;ctx.fillText('옮길 곳을 고르세요 — 방향키 · 공격 = 정하기',PW/2+1,AR.y+AR.h-9);ctx.fillStyle=FSA_C[1];ctx.fillText('옮길 곳을 고르세요 — 방향키 · 공격 = 정하기',PW/2,AR.y+AR.h-10);const w=80;px(PW/2-w/2,AR.y+AR.h-6,FSA_V,Math.round(w*(1-J.t/240)),2);ctx.restore();ctx.textAlign='left';}}
 function fsaKeep(np,q){if(!q||!q.fsa)return;np.awk=true;np.fsa=true;np.fsAwake=true;np.dispName=q.dispName;np.w=q.w;np.maxhp=q.maxhp;np.hp=np.maxhp;np.statDown=(np.statDown||0)-0.15;np.omniSelf=0;np.omniFoe=0;}
+function fsaCheat(nm,on){if(nm!==FSA_NM)return;if(on)INV.fsCheat=1;else delete INV.fsCheat;}
 // ===== 로직 =====
 function step(){try{drSync();}catch(e){}
   const {p}=state;state.t++;if(bsStopOn()){try{bsStopTick();}catch(e){console.error(e);}return;}if(!stepFrozen()){empStep();thunderStep();soulStep();resStep();chronoStep();chronosStep();socStep();try{dmStep();}catch(e){console.error(e);}try{nhStep();}catch(e){console.error(e);}try{vlStep();}catch(e){console.error(e);}try{mnStep();}catch(e){console.error(e);}try{gwStep();}catch(e){console.error(e);}try{vzStep();}catch(e){console.error(e);}try{fgStep();}catch(e){console.error(e);}try{gdStep();}catch(e){console.error(e);}try{dmFxStep();}catch(e){console.error(e);}try{ptStep();}catch(e){console.error(e);}try{eaStep();}catch(e){console.error(e);}try{waStep();}catch(e){console.error(e);}try{vdaStep();}catch(e){console.error(e);}try{dkbStep();}catch(e){console.error(e);}try{vdStep();}catch(e){console.error(e);}try{dkStep();}catch(e){console.error(e);}try{sgStep();}catch(e){console.error(e);}try{maStep();}catch(e){console.error(e);}try{hlStep();}catch(e){console.error(e);}try{tkStep();}catch(e){console.error(e);}try{spStep();}catch(e){console.error(e);}try{pxStep();}catch(e){console.error(e);}try{pxaStep();}catch(e){console.error(e);}try{mkStep();}catch(e){console.error(e);}lucStep();lawkStep();kenStep();reapStep();beheadStep();mapStep();gbStep();duStep();elStep();elmForceStep();wsStep();duelStep();mortarStep();}try{admTick();}catch(e){}
