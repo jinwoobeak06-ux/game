@@ -15150,14 +15150,21 @@ function fsaSnd(k,i){try{i=i||0;let q;switch(k){
 function fsaQ(){return (typeof INV!=='undefined'&&INV.fsQ)||null;}
 function fsaNeed(){return Object.keys(MATS).filter(k=>/처치|돌파|베면/.test(MATS[k].from||''));}
 function fsaAchN(){let n=0;try{for(const A of ACH)if(achGot(A,0)||achGot(A,1))n++;}catch(e){}return n;}
-function fsaQStart(){const last={};for(const k in MATS)last[k]=(INV.mats&&INV.mats[k])||0;const a0=fsaAchN();INV.fsQ={got:{},last,a0,need:Math.max(0,Math.min(10,ACH.length-a0)),ac:0,done:false};try{invSave();}catch(e){}}
-function fsaQProg(){const Q=fsaQ();if(!Q)return null;const N=fsaNeed(),g=N.filter(k=>Q.got[k]).length,ac=Math.max(0,fsaAchN()-Q.a0);return {N,g,ac,need:Q.need,ok:g>=N.length&&ac>=Q.need};}
+// 업적: 받은 뒤에 '새로 깬 것'만 셈. 이미 깬 업적은 받은 뒤의 기록만으로 조건을 다시 채우면 인정 (항상 10개)
+function fsaAchSnap(){const o=[];for(let pi=0;pi<2;pi++){const S=(ACHD.pl[pi]&&ACHD.pl[pi].st)||{},c={};for(const k in S)if(typeof S[k]==='number')c[k]=S[k];o.push(c);}return o;}
+function fsaAchDone(){const d={};try{for(const A of ACH)if(achGot(A,0)||achGot(A,1))d[A.id]=1;}catch(e){}return d;}
+function fsaAchDelta(Q,pi){const S=(ACHD.pl[pi]&&ACHD.pl[pi].st)||{},B=(Q.as&&Q.as[pi])||{},D={};for(const k in S)if(typeof S[k]==='number')D[k]=Math.max(0,S[k]-(B[k]||0));return D;}
+function fsaAchList(Q){const D=[fsaAchDelta(Q,0),fsaAchDelta(Q,1)],now=fsaAchDone(),L=[];for(const A of ACH){let ok=!!(now[A.id]&&!(Q.ad&&Q.ad[A.id])),pr=[0,1];try{const a=A.pr(D[0]),b=A.pr(D[1]);pr=a[0]>=b[0]?a:b;if(!ok&&(A.ok(D[0])||A.ok(D[1])))ok=true;}catch(e){}L.push({A,ok,pr});}return L;}
+function fsaAchCount(Q){return (Q.ab||0)+fsaAchList(Q).filter(x=>x.ok).length;}
+function fsaQFix(Q){if(!Q||Q.done)return;if(!Q.as){Q.ab=Math.max(0,fsaAchN()-(Q.a0||0));Q.as=fsaAchSnap();Q.ad=fsaAchDone();}if(Q.need!==10){Q.need=10;Q.rdy=0;}}
+function fsaQStart(){const last={};for(const k in MATS)last[k]=(INV.mats&&INV.mats[k])||0;INV.fsQ={got:{},last,a0:fsaAchN(),as:fsaAchSnap(),ad:fsaAchDone(),ab:0,need:10,ac:0,done:false};try{invSave();}catch(e){}}
+function fsaQProg(){const Q=fsaQ();if(!Q)return null;fsaQFix(Q);const N=fsaNeed(),g=N.filter(k=>Q.got[k]).length,ac=fsaAchCount(Q);return {N,g,ac,need:Q.need,ok:g>=N.length&&ac>=Q.need};}
 function fsaQWatch(){try{if(typeof INV==='undefined')return;INV.mats=INV.mats||{};INV.awk=INV.awk||{};
     // 예전 방식(재료)으로 한 각성은 풀고 재료를 돌려줌 — 이제는 퀘스트로만
     if(INV.awk[FSA_NM]&&!(INV.fsQ&&INV.fsQ.done)){INV.awk[FSA_NM]=false;if(!INV.fsRef){INV.fsRef=1;INV.mats.sholy=(INV.mats.sholy||0)+4;if(INV.fsQ)INV.fsQ.last.sholy=INV.mats.sholy;try{lucLoot('미래시 각성 방법이 바뀌었어요 — 성스러운 빛 ×4를 돌려드렸어요','#ffd166');}catch(e){}}invSave();}
-    const Q=fsaQ();if(!Q||Q.done)return;let ch=false;const N=fsaNeed();
+    const Q=fsaQ();if(!Q||Q.done)return;let ch=false;const N=fsaNeed();if(!Q.as||Q.need!==10){fsaQFix(Q);ch=true;}
     for(const k in MATS){const v=INV.mats[k]||0,l=Q.last[k]||0;if(v>l&&!Q.got[k]&&N.includes(k)){Q.got[k]=1;ch=true;try{lucLoot('영왕의 부름 · '+MATS[k].name+' ('+N.filter(q=>Q.got[q]).length+' / '+N.length+')','#9fd8ff');}catch(e){}}if(v!==l){Q.last[k]=v;ch=true;}}
-    const ac=Math.max(0,fsaAchN()-Q.a0);if(ac!==(Q.ac||0)){Q.ac=ac;ch=true;if(ac<=Q.need)try{lucLoot('영왕의 부름 · 업적 '+ac+' / '+Q.need,'#9fd8ff');}catch(e){}}
+    const ac=fsaAchCount(Q);if(ac!==(Q.ac||0)){Q.ac=ac;ch=true;if(ac<=Q.need)try{lucLoot('영왕의 부름 · 업적 '+ac+' / '+Q.need,'#9fd8ff');}catch(e){}}
     const P=fsaQProg();if(P.ok&&!Q.rdy){Q.rdy=1;ch=true;try{lucLoot('영왕의 부름 · 모든 조건 달성 — 처음 그곳으로 돌아가라','#ffd166');}catch(e){}}
     if(ch)invSave();}catch(e){}}
 setInterval(fsaQWatch,1000);
@@ -15176,6 +15183,7 @@ function fsaPanel(mode){try{const o=document.getElementById('fsaPanel');if(o)o.r
   h+=row(fin||P.g>=P.N.length,'퀘스트를 받은 뒤 모든 보스 재료를 한 번씩 얻기','('+(fin?P.N.length:P.g)+' / '+P.N.length+')');
   h+='<div style="display:flex;flex-wrap:wrap;gap:3px 4px;margin:6px 0 9px 20px">'+P.N.map(k=>{const ok=fin||Q.got[k];return '<span style="font-size:10px;padding:1px 5px;border:1px solid '+(ok?'#3a5a3a':'#3a2f5e')+';color:'+(ok?'#7ee84a':'#b8a8e0')+';background:'+(ok?'#0c160c':'#0e0a1a')+'">'+(ok?'✓ ':'')+MATS[k].name+'</span>';}).join('')+'</div>';
   h+=row(fin||P.ac>=P.need,'퀘스트를 받은 뒤 업적 '+P.need+'개 달성','('+(fin?P.need:Math.min(P.ac,P.need))+' / '+P.need+')');
+  if(!fin&&Q.as){h+='<div style="font-size:10px;color:#8a9ab8;margin:3px 0 4px 20px">이미 깬 업적은 받은 뒤의 기록만으로 조건을 다시 채우면 인정돼요</div><div style="display:flex;flex-wrap:wrap;gap:3px 4px;margin:0 0 4px 20px">'+fsaAchList(Q).map(x=>'<span style="font-size:10px;padding:1px 5px;border:1px solid '+(x.ok?'#3a5a3a':'#3a2f5e')+';color:'+(x.ok?'#7ee84a':'#b8a8e0')+';background:'+(x.ok?'#0c160c':'#0e0a1a')+'">'+(x.ok?'✓ ':'')+x.A.name+(x.ok?'':' '+Math.min(x.pr[0],x.pr[1])+'/'+x.pr[1])+'</span>').join('')+'</div>';}
   const foot=mode==='new'?'퀘스트를 받았다 — 지금부터 얻은 것만 센다':mode==='awk'?'각성 완료 — 영왕':mode==='done'?'이미 눈을 떴다 — 영왕':P.ok?'':'아직 부름에 답하는 중… (다 채우고 여기로 돌아오기)';
   h+='<div style="margin-top:10px;text-align:center;color:'+(mode==='prog'?'#8a9ab8':'#ffd166')+'">'+foot+'</div><div style="font-size:10px;opacity:.5;margin-top:6px;text-align:center">Enter / Esc 닫기</div>';
   el.innerHTML=h;document.body.appendChild(el);el.addEventListener('click',()=>el.remove());
