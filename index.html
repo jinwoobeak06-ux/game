@@ -15304,25 +15304,18 @@ function drawFsaBody(a,x,y,S,sq,c,cd,cl){const f=state.t,r=a._src||a,fxd=(a.fx||
   // 발밑 검은 물웅덩이
   ctx.save();ctx.globalAlpha=GA*0.6;pxEll(x,bot+1,13,4,K);ctx.globalAlpha=GA*0.5;pxEll(x,bot+1,10,3,FSA_C[4]);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=GA*0.5;const rp=(f>>1)%16;pxRing(x,bot+1,5+rp*0.6,1.5+rp*0.18,FSA_C[2],1);ctx.restore();
   pxGlow(x,y-2,S*1.35,FSA_C[3],0.5+cast*0.25);
-  // 어깨에서 바닥까지 흘러내리는 격류 망토 (왕의 망토)
-  for(const sd of[-1,1]){const back=sd===-fxd;for(let j=0;j<(back?3:2);j++){const x0=sd<0?L-1-j*2:L+BW+j*2,len=BH+5+j*3+Math.round(mv*3),w=back?4-j:3-j;
-      fsaFlow(x0,T+1+j,Math.PI/2+sd*(0.18+j*0.12+mv*0.15*(back?1:0)),len,Math.max(1,w),j*1.7+(sd>0?2.1:0),j,GA,false,sd*0.01);}}
+  // 등 뒤에서 흔들리는 격류 여섯 줄기
+  for(let i=0;i<6;i++){const th=-0.5+i*0.4,Ln=19+(i%2)*7+(i===2||i===3?6:0)+cast*6+mv*5,an=(fxd>0?Math.PI:0)-fxd*(th-0.15)*-1;
+    fsaFlow(x-fxd*(BW/2-3),y+1+(i-2.5)*1.5,(fxd>0?Math.PI+th:-th),Ln,5-(i%2),i*1.9,i,GA,i%2===0,0.012*(i-1));}
   // 몸: 칠흑 · 남보라 그늘 · 푸른 테두리 빛
   const fl=a.flash>0&&a.flash%2;px(L-1,T-1,a.guard?'#9fd8ff':K,BW+2,BH+2);px(L,T,fl?'#ffffff':'#0c0818',BW,BH);if(!fl){px(L,T+BH-4,FSA_C[4],BW,4);px(L,T+BH-2,FSA_C[3],BW,2);px(L,T,FSA_C[3],BW,1);px(fxd>0?L:L+BW-2,T+1,'#1a1030',2,BH-2);
-    // 몸 속을 흐르는 격류: 떨어지는 물줄기 + 흔들리는 물결 띠
-    ctx.save();for(let q=0;q<BW-2;q+=2){const sp=0.35+((q*7)%5)*0.08,u=((f*sp*0.05+q*0.37)%1),yy=T+1+Math.round(u*(BH-3)),ln=2+(q%3);ctx.globalAlpha=GA*(0.25+0.35*Math.sin(u*3.14));px(L+1+q,yy,q%4?FSA_C[3]:FSA_C[2],1,ln);}
-    for(let b=0;b<2;b++){const yy=T+3+b*Math.round((BH-6)/2)+Math.round(Math.sin(f*0.07+b*2)*1);ctx.globalAlpha=GA*0.45;for(let q=0;q<BW-2;q++){const w=Math.round(Math.sin(q*0.8+f*0.15+b*3));px(L+1+q,yy+w,FSA_C[2],1,1);}}
-    ctx.globalAlpha=GA*0.8;if((f>>2)%3===0)px(L+1+((f*3)%Math.max(1,BW-3)),T+1+((f*5)%Math.max(1,BH-3)),FSA_C[1],1,1);ctx.restore();}
+    // 두건 금이 간 무늬처럼 흐르는 푸른 결
+    for(let q=0;q<3;q++){const u=((f*0.02+q*0.33)%1),yy=T+2+Math.round(u*(BH-5));ctx.save();ctx.globalAlpha=GA*(0.5-Math.abs(u-0.5));px(L+2+q*4,yy,FSA_C[2],2,1);ctx.restore();}}
   // 큰 눈 하나 (가끔 깜빡임 · 바라보는 쪽으로 눈동자)
   const bl=(f+(r.i||0)*37)%170,open=bl<5?Math.abs(bl-2.5)/2.5*0.8+0.2:1;fsaEyeDraw(x+fxd*1,T+Math.round(BH*0.45),Math.round(BW*0.34),Math.round(BH*0.26),(a.fx||0)*1.6,(a.fy||0)*1.2,open,GA);
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=GA*(0.25+0.15*Math.sin(f*0.1)+cast*0.3);pxEll(x+fxd,T+Math.round(BH*0.45),BW*0.42,BH*0.34,FSA_C[2]);ctx.restore();
-  // 물로 된 왕관: 몸 윗변에서 솟는 격류 다섯 갈래 · 가운데 보석
-  {const N=5,sp=(BW-2)/(N-1);for(let q=0;q<N;q++){const cx=Math.round(L+1+q*sp),mid=q===2,hh=Math.round((mid?9:q%2?5:7)+Math.sin(f*0.13+q*1.3)*1.5+cast*3),ww=mid?3:2;
-      px(cx-1,T-hh-1,K,ww+2,hh+2);px(cx,T-hh,FSA_C[3],ww,hh);px(cx,T-Math.round(hh*0.6),FSA_C[2],ww,Math.round(hh*0.6));px(cx,T-hh,FSA_C[1],ww,1);px(cx+(mid?1:0),T-hh-1,FSA_C[0],1,1);
-      if(main&&(f+q*9)%40===0)state.parts.push({x:cx,y:T-hh,vx:(Math.random()-.5)*0.3,vy:-0.4,l:16,cs:[FSA_C[0],FSA_C[1]],sz:1});}
-    px(L,T-2,K,BW,2);px(L+1,T-2,FSA_C[2],BW-2,1);px(x-1,T-3,K,3,3);px(x,T-2,FSA_V,1,1);
-    // 윗부분 작은 눈 두 개 (깜빡이며 바라보는 쪽을 봄)
-    for(const sd of[-1,1]){const ex=Math.round(x+sd*Math.max(5,BW*0.36)),ey=T-6+Math.round(Math.sin(f*0.09+sd)*1),bk=((f+(sd>0?53:0)+(r.i||0)*29)%150)<4;px(ex-3,ey-2,K,7,5);px(ex-2,ey-1,FSA_C[3],5,3);if(bk){px(ex-2,ey,FSA_C[2],5,1);}else{px(ex-2,ey-1,FSA_C[0],5,3);px(ex-2,ey-1,FSA_C[1],1,3);px(ex+Math.max(-1,Math.min(1,Math.round((a.fx||0)*1.2))),ey,FSA_C[2],1,2);}}ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=GA*(0.4+0.2*Math.sin(f*0.1));pxGlow(x,T-2,4,FSA_V,0.6);ctx.restore();}
+  // 머리 위를 도는 작은 눈 셋
+  if(main)for(let q=0;q<3;q++){const an=f*0.03+q*2.094,ex=x+Math.cos(an)*11,ey=T-7+Math.sin(an)*3;if(Math.sin(an)<-0.3)continue;px(Math.round(ex)-2,Math.round(ey)-2,K,5,4);px(Math.round(ex)-1,Math.round(ey)-1,FSA_C[0],3,2);px(Math.round(ex)+Math.round(a.fx||0),Math.round(ey)-1,FSA_C[2],1,2);}
   // 방어: 발밑에서 치솟는 격류
   if(a.guard){const ba=Math.atan2(a.fy||0,a.fx||1);for(let i=-4;i<=4;i++){const an=ba+i*0.3,gx=Math.round(x+Math.cos(an)*15),gy=Math.round(y+6+Math.sin(an)*10),hh=Math.round(22+Math.sin(f*0.32+i*1.1)*5-Math.abs(i)*2.2),ww=i%2?4:6;
       px(gx-ww/2-1,gy-hh-1,K,ww+2,hh+3);px(gx-ww/2,gy-hh,FSA_C[4],ww,hh+1);px(gx-ww/2,gy-hh,'#0c0818',2,hh+1);for(let q=0;q<3;q++)px(gx-ww/2+1+q,gy-hh+((f*2+i*5+q*7)%Math.max(3,hh-2)),q?FSA_C[2]:FSA_C[1],1,3);
