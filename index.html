@@ -15591,7 +15591,6 @@ function drawSna2World(){const f=state.t;
     if(q.snaUltT>0){const k=Math.min(1,q.snaUltT/30),pu=0.6+0.4*Math.sin(f*0.15);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.55*k;pxRing(q.x,q.y+7,14,5,SNA_G,1);ctx.globalAlpha=0.3*k*pu;pxRing(q.x,q.y+7,17,6,'#fff6c8',1);ctx.restore();}}}
 function drawSna2Top(){const f=state.t;
   for(const q of state.p||[]){if(!q||q.hp<=0)continue;
-    if(snaOn(q)&&!q._src&&!q.skinD){const sd=(q.fx||1)>=0?-1:1,bob=Math.sin(f*0.07+q.i)*1.5,atk=q.atkT>0||q.skT>0;snaSword(q.x+sd*13,q.y-4+bob,atk?1:0.5);}
     if(q.snaUltT>0&&!snaOn(q)){const bob=Math.sin(f*0.09+q.i)*1;ctx.save();ctx.globalAlpha=0.85;ctx.translate(Math.round(q.x+11),Math.round(q.y-16+bob));ctx.scale(0.6,0.6);snaSword(0,6,0.6);ctx.restore();}}
   for(const e of state.snaFx||[]){const u=e.t/e.l,al=1-u,o=e.o||e,x=o.x,y=o.y;ctx.save();
     if(e.k==='bless'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=al;const g=ctx.createLinearGradient(0,y-70,0,y+6);g.addColorStop(0,'rgba(255,245,200,0)');g.addColorStop(1,'rgba(255,245,200,0.6)');ctx.fillStyle=g;ctx.fillRect(x-9,y-70,18,76);pxRing(x,y+6,8+u*14,(8+u*14)*0.4,SNA_P,1);for(let i=0;i<5;i++){const t=(u+i*0.2)%1;ctx.globalAlpha=al*(1-t);ctx.fillStyle='#fff';ctx.fillRect(Math.round(x-8+i*4),Math.round(y+4-t*40),1,3);}}
@@ -15602,6 +15601,20 @@ function drawSna2Top(){const f=state.t;
         const hx=cx-s*3;for(let i=0;i<8;i++){ctx.fillStyle=i>5?'#fff3b0':SNA_G;ctx.fillRect(hx-s*i,cy+1+Math.round(i*0.6),1,1+(i>5?i-4:0));}
         if(e.t>16&&e.t%6<3){ctx.save();ctx.globalCompositeOperation='lighter';pxRing(hx-s*10,cy+6,3+((e.t%12)),2+((e.t%12))*0.6,SNA_P,1);ctx.restore();}}}
     ctx.restore();}}
+
+// 성녀 모습: 평범한 네모 + 머리에 흰 베일 + 금빛 링 (날개·십자·지팡이·검 없음)
+function drawSnaBody(a,x,y,S,sq,c,cd,cl){const f=state.t;x=Math.round(x);y=Math.round(y);const R=(rx,ry,w,h,k)=>px(rx,ry,k,w,h);
+  const X=x-S/2-sq,Y=y-S/2+sq,W=S+sq*2,H=S-sq*2,O='#4a3c5a',V='#fffaf0',V2='#e2dae8',G='#ffd23a';
+  R(X,Y,W,H,a.guard?'#f5c542':cd);R(X+2,Y+2,W-4,H-4,c);R(X+2,Y+2,W-4,2,cl);
+  const sw=Math.round(Math.sin(f*0.06+(a.i||0))*0.6),dl=Math.round(H*0.72),L=Math.max(3,Math.round(W*0.22));
+  // 윤곽
+  R(X-2,Y-3,W+4,6,O);R(X-2,Y+2,L+2,dl+1,O);R(X+W-L,Y+2,L+2,dl+1,O);R(X-2+sw,Y+dl+1,L+3,2,O);R(X+W-L-1+sw,Y+dl+1,L+3,2,O);
+  // 베일: 머리 덮개 + 양옆으로 늘어진 천
+  R(X-1,Y-2,W+2,4,V);R(X-1,Y+2,L,dl,V);R(X+W-L+1,Y+2,L,dl,V);R(X-1+sw,Y+dl+1,L+1,1,V);R(X+W-L+sw,Y+dl+1,L+1,1,V);
+  R(X-1,Y+2,1,dl,V2);R(X+W,Y+2,1,dl,V2);R(X+L-2,Y+3,1,dl-2,V2);R(X+W-L+1,Y+3,1,dl-2,V2);R(X,Y-2,W,1,'#ffffff');
+  R(X+L-1,Y+1,W-L*2+2,1,G); // 이마 금테
+  // 링
+  const hy=Y-7+Math.round(Math.sin(f*0.08)*1);pxRing(x,hy,6,1.8,G,1);R(x-6,hy,1,1,'#fff6c8');R(x+5,hy,1,1,'#fff6c8');}
 // ===================== v366 · 해적 각성 너프 · 괴짜 박사 너프 (모습은 원래 사람 모양) =====================
 function praMul(att){return att&&isPRA(att)?0.78:1;}
 // 괴짜 박사: 발명품·도구 피해는 전부 45%로 (병·질주는 따로 정한 값)
@@ -17575,7 +17588,7 @@ function drawFighter0(a){
   else if(w.type==='tank'){try{tkDraw(a,x,y,hx,hy,ang);}catch(e){}}
   else if(w.type==='portal'){try{ptWeapon(a,x,y,hx,hy,ang);}catch(e){}}
   else if(w.type==='voidc'){try{if(isVdAwk(a))vdaWeapon(a,x,y);else vdWeapon(a,x,y,hx,hy,ang);}catch(e){}}else if(w.type==='fgod'){try{fgWeapon(a,x,y,hx,hy,ang);}catch(e){}}else if(w.type==='midas'){try{mdWeapon(a,x,y,hx,hy,ang);}catch(e){}}else if(w.type==='mad'){try{drWeapon(a,x,y,hx,hy,ang);}catch(e){}}else if(w.type==='castaway'){try{cwWeapon(a,x,y);}catch(e){}}else if(w.type==='smith'){try{bsWeapon(a,x,y);}catch(e){}}else if(w.type==='pirate'){try{prWeapon(a,x,y);}catch(e){}}
-  else if(w.type==='heal'){try{hlStaff(a,x,y,hx,hy,ang);}catch(e){}}else if(w.type==='staff'&&isWZ(a)&&!a.dop){try{wzStaffHeld(a,hx,hy,ang);}catch(e){}}else if(w.type==='staff'){const L=15,tx=hx+Math.cos(ang)*L,ty=hy+Math.sin(ang)*L;pline(hx-Math.cos(ang)*4,hy-Math.sin(ang)*4,tx,ty,'#6b4a2b',2);const glow=a.atkT>0||a.skT>0;px(tx-2,ty-2,glow?'#fff':'#b48cff',5,5);px(tx-1,ty-1,glow?'#d9b3ff':'#7a3fb5',3,3);}
+  else if(w.type==='heal'){if(!(a.awk&&!a.dop&&!a.boss&&!a.skinD))try{hlStaff(a,x,y,hx,hy,ang);}catch(e){}}else if(w.type==='staff'&&isWZ(a)&&!a.dop){try{wzStaffHeld(a,hx,hy,ang);}catch(e){}}else if(w.type==='staff'){const L=15,tx=hx+Math.cos(ang)*L,ty=hy+Math.sin(ang)*L;pline(hx-Math.cos(ang)*4,hy-Math.sin(ang)*4,tx,ty,'#6b4a2b',2);const glow=a.atkT>0||a.skT>0;px(tx-2,ty-2,glow?'#fff':'#b48cff',5,5);px(tx-1,ty-1,glow?'#d9b3ff':'#7a3fb5',3,3);}
   else if(w.type==='snake'){const f=state.t;if(a.skinD&&a.skinD.deco==='odragon')drawDragonHair(a,x,y,f);else for(let k=0;k<5;k++){const sx0=x-6+k*3,ph=f/5+k;const c1=k%2?'#8fb04a':'#5a7a2a';pline(sx0,y-7,sx0+Math.sin(ph)*2,y-11,c1);pline(sx0+Math.sin(ph)*2,y-11,sx0+Math.sin(ph+1)*3,y-14,c1);px(sx0+Math.sin(ph+1)*3-1,y-16,'#b8d96a',2,2);px(sx0+Math.sin(ph+1)*3,y-16,'#15101a',1,1);}
       const act=a.atkT>0&&phase>=w.wind&&phase<w.wind+w.active;if(act){const tx=hx+Math.cos(ang)*10,ty=hy+Math.sin(ang)*10;if(a.skinD&&a.skinD.deco==='odragon'){dragonNeck(hx,hy,(hx+tx)/2,(hy+ty)/2+4,tx,ty+3,2.6,f);dragonHead(tx,ty+3,Math.cos(ang)<0?Math.PI+0.2:-0.2,0.7,f,true);}else{pline(hx,hy,tx,ty,'#8fb04a',2);px(tx-1,ty-1,'#fff',3,3);}}}
   else if(w.type==='vial'){const f=state.t,dirx=a.fx>=0?1:-1; // 역병 의사
