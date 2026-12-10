@@ -17097,9 +17097,7 @@ function drawRsySquare(a,x,y,S,sq,c,cd,cl,U,Wh){const f=state.t,C=RSY_C,R=(rx,ry
   if(U&&!Wh){for(let k=0;k<4;k++){const yy=Y+2+((f>>1)+k*4)%(H-4);R(F(3+k*3),yy,1,2,k%2?C.nc:C.nm);}ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.18+0.1*Math.sin(f*0.3);px(X-1,Y-1,C.nm,W+2,H+2);ctx.restore();}
   // 하얀 머리: 윗면 + 앞머리 + 묶은 끈
   R(X-1,Y-3+bob,W+2,4,C.o);R(X,Y-2+bob,W,3,C.hair);R(X+1,Y-2+bob,W-2,1,'#ffffff');R(F(W-4),Y+1+bob,3,2,C.hair);R(F(W-2),Y+1+bob,2,4,C.hair);R(F(1),Y+1+bob,2,2,C.hair2);R(F(0),Y-2+bob,2,3,C.nm);
-  // 눈 (네온)
-  const ey=Y+Math.round(H*0.32),bl=f%140<5;R(F(W-6),ey,2,bl?1:2,U?C.nm:C.nc);R(F(W-3),ey,1,bl?1:2,U?C.nm:C.nc);
-  if(U&&!Wh){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.6;pxGlow(fx>0?X+W-5:X+4,ey+1,4,C.nm,0.6);ctx.restore();}}
+}
 function drawRsyHuman(x,y,o){const fx=(o.fx||1)>=0?1:-1,X=Math.round(x),Y=Math.round(y),W=o.white,R=(dx,dy,w,h,c)=>{if(w>0&&h>0)px(fx>0?X+dx:X-dx-w,Y+dy,W?'#ffffff':c,w,h);},C=RSY_C,f=state.t;
   const ph=o.ph||0,mv=o.mv?1:0,sw=Math.round(Math.sin(ph)*2*mv),l1=mv?Math.max(0,Math.round(Math.sin(ph)*1.6)):0,l2=mv?Math.max(0,Math.round(-Math.sin(ph)*1.6)):0,yb=mv?-Math.round(Math.abs(Math.cos(ph))):0;
   const bob=o.bob>0?((f%2)?-2:2)*(o.bob>2?1:0.5):0,hb=Math.round(bob),hx=o.bob>0?(f%2?1:-1):0;
@@ -17181,8 +17179,6 @@ function rsyCine(W){const t=W.t||0,f=state.t,a=W.a;ctx.fillStyle='#06040a';ctx.f
   R(-14,-16,28,28,C.o);R(-13,-15,26,26,col);R(-13,-15,26,3,'#ffffff55');
   R(-13,-2,26,13,C.suit);R(-13,-2,26,1,C.nc);R(1,-1,1,12,C.nm);R(-11,8,4,1,C.ny);
   R(-15,-19,30,6,C.o);R(-14,-18,28,4,C.hair);R(-13,-18,26,1,'#ffffff');R(9,-14,4,3,C.hair);R(12,-14,2,6,C.hair);R(-13,-14,3,3,C.hair2);R(-15,-18,3,4,C.nm);
-  R(4,-9,3,3,'#ffffff');R(9,-9,2,3,'#ffffff');R(5,-9,2,3,EC);R(9,-9,1,3,EC);R(5,-9,1,1,'#0c0a12');
-  if(ek>0.6){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.55+0.25*Math.sin(t*0.5);pxGlow(cx+6*sc,cy-7.5*sc,10,C.nm,0.7);pxGlow(cx+9.5*sc,cy-7.5*sc,8,C.nm,0.7);ctx.restore();}
   // 핏줄: 심장에서 퍼지는 네온 피
   const hxp=cx+1*sc,hyp=cy+3*sc,grow=Math.min(1,t/80);ctx.save();ctx.globalCompositeOperation='lighter';
   for(let k=0;k<9;k++){let x0=hxp,y0=hyp,an=k*0.7+0.3;const segs=Math.floor(grow*8);for(let j=0;j<segs;j++){an+=Math.sin(k*3.1+j*1.7)*0.6;const x1=x0+Math.cos(an)*9,y1=y0+Math.sin(an)*9;ctx.globalAlpha=0.9;pline(x0,y0,x1,y1,k%2?C.nc:C.nm,2);x0=x1;y0=y1;}
