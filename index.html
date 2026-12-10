@@ -17078,12 +17078,28 @@ function rsyTick(){const S=rsyS(),f=state.t;
     return false;});
   S.fx=S.fx.filter(e=>{e.t++;if(e.k==='shell'||e.k==='drip'){e.x+=e.vx;e.y+=e.vy;if(e.k==='shell')e.vy+=0.15;}return e.t<e.l;});}
 // ---- 그리기: 몸 ----
-function drawRsyBody(a,x,y,S,sq){const f=state.t,U=a.rsyUltT>0,W=a.flash>0&&a.flash%2;const jh=Math.round(a.rsyJH||0);
+function drawRsyBody(a,x,y,S,sq,c,cd,cl){const f=state.t,U=a.rsyUltT>0,W=a.flash>0&&a.flash%2;const jh=Math.round(a.rsyJH||0);
   if(jh>0){ctx.save();ctx.globalAlpha=0.3;pxEll(x,y+8,6-jh*0.15,2,'#000');ctx.restore();}
-  const o={fx:a.fx||1,mv:Math.hypot(a.vx||0,a.vy||0)>0.3,ph:(a.rsyPh=(a.rsyPh||0)+Math.min(0.5,Math.hypot(a.vx||0,a.vy||0)*0.16)),bob:a.rsyBob||0,ult:U,white:W,col:(typeof COL!=='undefined'&&COL[a.i])||'#ff3ad8',spin:a.atkT>0&&!a.rsyClaw&&a.rsyStep<2?((a.atkT0-a.atkT)/a.atkT0):0,stepDir:a.rsyStep===1?-1:1,slam:a.rsySlam>0};
-  drawRsyHuman(x,y-jh,o);
+  drawRsySquare(a,Math.round(x),Math.round(y)-jh,S,sq,c||'#ff3ad8',cd||'#5a1048',cl||'#ff9ae8',U,W);
   if(a.rsySh&&a.shield>0){ctx.save();ctx.globalCompositeOperation='lighter';const al=0.35+0.15*Math.sin(f*0.2),r=13;ctx.globalAlpha=al;ctx.strokeStyle=RSY_C.nc;ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<=6;k++){const an=k*Math.PI/3+f*0.02;const px1=x+Math.cos(an)*r,py1=y-8-jh+Math.sin(an)*r*1.1;k?ctx.lineTo(px1,py1):ctx.moveTo(px1,py1);}ctx.stroke();ctx.globalAlpha=al*0.35;ctx.fillStyle=RSY_C.nc;ctx.fill();
     const g=(f*2)%40;if(g<20){ctx.globalAlpha=0.6;px(Math.round(x-r+g*1.3),Math.round(y-8-jh-r*0.6+g*0.6),'#ffffff',2,1);}ctx.restore();}}
+// 네모 몸: 팀 색 네모 + 하얀 묶은 머리 + 네온 테크웨어
+function drawRsySquare(a,x,y,S,sq,c,cd,cl,U,Wh){const f=state.t,C=RSY_C,R=(rx,ry,w,h,k)=>px(rx,ry,Wh?'#ffffff':k,w,h),fx=(a.fx||1)>=0?1:-1;
+  const X=x-S/2-sq,Y=y-S/2+sq,W=S+sq*2,H=S-sq*2,bob=a.rsyBob>0?(f%2?-1:1):0,F=(dx)=>fx>0?X+dx:X+W-dx-1;
+  // 포니테일 (뒤쪽으로 흔들림) — 몸 뒤에
+  const tl=Math.round(Math.sin(f*0.12+(a.rsyPh||0))*1.5),bx=fx>0?X-1:X+W;const tx=d=>fx>0?bx-d:bx+d;
+  R(Math.min(tx(0),tx(3)),Y-2+bob,4,3,C.o);R(Math.min(tx(2),tx(6)),Y+tl+bob,5,4,C.o);R(Math.min(tx(4),tx(7)),Y+4+tl*2+bob,4,5,C.o);
+  R(Math.min(tx(0),tx(2)),Y-1+bob,3,2,C.hair);R(Math.min(tx(2),tx(5)),Y+1+tl+bob,4,3,C.hair);R(Math.min(tx(4),tx(6)),Y+5+tl*2+bob,3,4,C.hair);R(Math.min(tx(5),tx(6)),Y+8+tl*2+bob,2,1,C.hair3);
+  // 네모 몸
+  R(X,Y,W,H,a.guard?'#f5c542':cd);R(X+2,Y+2,W-4,H-4,c);R(X+2,Y+2,W-4,2,cl);
+  // 네온 테크웨어 (아래쪽 절반)
+  const jy=Y+Math.round(H*0.5);R(X+2,jy,W-4,Y+H-2-jy,C.suit);R(X+2,jy,W-4,1,C.nc);R(F(Math.round(W/2)),jy+1,1,Y+H-3-jy,C.nm);R(F(3),Y+H-4,3,1,C.ny);
+  if(U&&!Wh){for(let k=0;k<4;k++){const yy=Y+2+((f>>1)+k*4)%(H-4);R(F(3+k*3),yy,1,2,k%2?C.nc:C.nm);}ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.18+0.1*Math.sin(f*0.3);px(X-1,Y-1,C.nm,W+2,H+2);ctx.restore();}
+  // 하얀 머리: 윗면 + 앞머리 + 묶은 끈
+  R(X-1,Y-3+bob,W+2,4,C.o);R(X,Y-2+bob,W,3,C.hair);R(X+1,Y-2+bob,W-2,1,'#ffffff');R(F(W-4),Y+1+bob,3,2,C.hair);R(F(W-2),Y+1+bob,2,4,C.hair);R(F(1),Y+1+bob,2,2,C.hair2);R(F(0),Y-2+bob,2,3,C.nm);
+  // 눈 (네온)
+  const ey=Y+Math.round(H*0.32),bl=f%140<5;R(F(W-6),ey,2,bl?1:2,U?C.nm:C.nc);R(F(W-3),ey,1,bl?1:2,U?C.nm:C.nc);
+  if(U&&!Wh){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.6;pxGlow(fx>0?X+W-5:X+4,ey+1,4,C.nm,0.6);ctx.restore();}}
 function drawRsyHuman(x,y,o){const fx=(o.fx||1)>=0?1:-1,X=Math.round(x),Y=Math.round(y),W=o.white,R=(dx,dy,w,h,c)=>{if(w>0&&h>0)px(fx>0?X+dx:X-dx-w,Y+dy,W?'#ffffff':c,w,h);},C=RSY_C,f=state.t;
   const ph=o.ph||0,mv=o.mv?1:0,sw=Math.round(Math.sin(ph)*2*mv),l1=mv?Math.max(0,Math.round(Math.sin(ph)*1.6)):0,l2=mv?Math.max(0,Math.round(-Math.sin(ph)*1.6)):0,yb=mv?-Math.round(Math.abs(Math.cos(ph))):0;
   const bob=o.bob>0?((f%2)?-2:2)*(o.bob>2?1:0.5):0,hb=Math.round(bob),hx=o.bob>0?(f%2?1:-1):0;
@@ -17159,31 +17175,21 @@ function rsyCine(W){const t=W.t||0,f=state.t,a=W.a;ctx.fillStyle='#06040a';ctx.f
   // 배경: 네온 스캔라인
   ctx.save();for(let y=0;y<PH;y+=4){ctx.globalAlpha=0.08+0.05*Math.sin(y*0.1+t*0.2);ctx.fillStyle=y%8?'#3af0ff':'#ff3ad8';ctx.fillRect(0,y,PW,1);}ctx.restore();
   const cx=PW/2,cy=PH/2+34,sc=5,R=(dx,dy,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(cx+dx*sc),Math.round(cy+dy*sc),Math.round(w*sc),Math.round(h*sc));},C=RSY_C;
-  // 상반신 클로즈업 (3/4 오른쪽)
-  const sw=Math.round(Math.sin(t*0.12)),ek=Math.min(1,t/70),EC=ek>0.6?C.nm:C.nc;
-  // 포니테일
-  R(-13,-19,4,4,C.hair);R(-15+sw,-16,4,5,C.hair);R(-16+sw,-11,3,6,C.hair);R(-16+sw*2,-5,2,4,C.hair2);R(-14,-18,1,3,C.hair2);
-  // 뒷머리 · 정수리
-  R(-8,-22,13,11,C.hair);R(-6,-24,11,3,C.hair);R(-7,-23,3,1,'#ffffff');R(-9,-19,2,3,C.nm);
-  // 얼굴
-  R(-2,-19,8,10,C.sk);R(-1,-9,6,2,C.sk);R(-2,-19,2,10,C.sk2);
-  // 앞머리 · 옆머리
-  R(-3,-21,9,3,C.hair);R(2,-18,2,3,C.hair);R(5,-18,1,2,C.hair);R(-3,-18,2,8,C.hair);R(-3,-12,1,2,C.hair2);R(0,-21,4,1,'#ffffff');
-  // 눈 · 눈썹 · 코 · 입
-  R(0,-17,3,1,C.hair2);R(4,-17,2,1,C.hair2);R(0,-15,3,2,'#ffffff');R(4,-15,2,2,'#ffffff');R(1,-15,2,2,EC);R(4,-15,1,2,EC);R(1,-15,1,1,'#0c0a12');
-  R(5,-13,1,1,C.sk2);R(2,-11,2,1,'#c06070');
-  if(ek>0.6){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.55+0.25*Math.sin(t*0.5);pxGlow(cx+2*sc,cy-14*sc,10,C.nm,0.7);pxGlow(cx+4.5*sc,cy-14*sc,8,C.nm,0.7);ctx.restore();}
-  // 목 · 테크웨어 재킷
-  R(0,-8,4,3,C.sk);R(0,-8,1,3,C.sk2);R(-10,-5,22,15,C.suit);R(-10,-5,22,2,C.suit2);R(-3,-6,8,2,C.suit2);R(-3,-6,8,1,C.nc);R(-10,-5,1,15,C.nm);R(11,-5,1,15,C.nc);R(1,-4,1,14,C.nc);R(-7,1,4,1,C.ny);R(6,4,3,1,C.nm);
-  // 목 · 얼굴에도 번지는 네온 핏줄
-  if(t>40){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,(t-40)/30)*0.8;pline(cx+1*sc,cy-6*sc,cx+0*sc,cy-10*sc,C.nm,1);pline(cx+3*sc,cy-6*sc,cx+5*sc,cy-11*sc,C.nc,1);pline(cx-1*sc,cy-12*sc,cx-2*sc,cy-16*sc,C.nm,1);ctx.restore();}
+  // 큰 네모 (오른쪽을 봄)
+  const sw=Math.round(Math.sin(t*0.12)),ek=Math.min(1,t/70),EC=ek>0.6?C.nm:C.nc,col=(typeof COL!=='undefined'&&a&&COL[a.i])||'#ff3ad8';
+  R(-19,-15+sw,7,6,C.o);R(-23,-11+sw*2,8,8,C.o);R(-25,-5+sw*2,6,12,C.o);R(-18,-14+sw,6,4,C.hair);R(-22,-10+sw*2,7,6,C.hair);R(-24,-5+sw*2,4,11,C.hair);R(-24,-5+sw*2,1,10,C.hair2);R(-24,5+sw*2,4,1,C.hair3);
+  R(-14,-16,28,28,C.o);R(-13,-15,26,26,col);R(-13,-15,26,3,'#ffffff55');
+  R(-13,-2,26,13,C.suit);R(-13,-2,26,1,C.nc);R(1,-1,1,12,C.nm);R(-11,8,4,1,C.ny);
+  R(-15,-19,30,6,C.o);R(-14,-18,28,4,C.hair);R(-13,-18,26,1,'#ffffff');R(9,-14,4,3,C.hair);R(12,-14,2,6,C.hair);R(-13,-14,3,3,C.hair2);R(-15,-18,3,4,C.nm);
+  R(4,-9,3,3,'#ffffff');R(9,-9,2,3,'#ffffff');R(5,-9,2,3,EC);R(9,-9,1,3,EC);R(5,-9,1,1,'#0c0a12');
+  if(ek>0.6){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.55+0.25*Math.sin(t*0.5);pxGlow(cx+6*sc,cy-7.5*sc,10,C.nm,0.7);pxGlow(cx+9.5*sc,cy-7.5*sc,8,C.nm,0.7);ctx.restore();}
   // 핏줄: 심장에서 퍼지는 네온 피
-  const hxp=cx+2*sc,hyp=cy+3*sc,grow=Math.min(1,t/80);ctx.save();ctx.globalCompositeOperation='lighter';
+  const hxp=cx+1*sc,hyp=cy+3*sc,grow=Math.min(1,t/80);ctx.save();ctx.globalCompositeOperation='lighter';
   for(let k=0;k<9;k++){let x0=hxp,y0=hyp,an=k*0.7+0.3;const segs=Math.floor(grow*8);for(let j=0;j<segs;j++){an+=Math.sin(k*3.1+j*1.7)*0.6;const x1=x0+Math.cos(an)*9,y1=y0+Math.sin(an)*9;ctx.globalAlpha=0.9;pline(x0,y0,x1,y1,k%2?C.nc:C.nm,2);x0=x1;y0=y1;}
     const pk=((t*3+k*20)%80)/80;if(segs>2){ctx.globalAlpha=1;pcircle(hxp+Math.cos(k*0.7+0.3)*pk*60,hyp+Math.sin(k*0.7+0.3)*pk*60,2,'#ffffff');}}
   ctx.globalAlpha=0.5+0.3*Math.sin(t*0.4);pxGlow(hxp,hyp,18+grow*10,C.nm,0.7);ctx.restore();
   // 손톱이 돋아남
-  if(t>70){const k=Math.min(1,(t-70)/20);for(let j=0;j<4;j++){const x0=cx+(10+j*2)*sc,y0=cy+(4-j)*sc;ctx.save();ctx.globalCompositeOperation='lighter';pline(x0,y0,x0+k*30,y0-k*18-j*4,j%2?C.nc:'#ffffff',3);ctx.restore();}}
+  if(t>70){const k=Math.min(1,(t-70)/20);for(let j=0;j<4;j++){const x0=cx+(13+j)*sc,y0=cy+(5-j*2)*sc;ctx.save();ctx.globalCompositeOperation='lighter';pline(x0,y0,x0+k*30,y0-k*18-j*4,j%2?C.nc:'#ffffff',3);ctx.restore();}}
   if(t<8||(t>70&&t<76)){ctx.save();ctx.globalAlpha=0.6;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,PW,PH);ctx.restore();}
   ctx.save();ctx.textAlign='center';ctx.font='bold 18px Galmuri11';const al=Math.min(1,Math.max(0,(t-30)/20));ctx.globalAlpha=al;ctx.fillStyle='#000';ctx.fillText('네온 블러드',cx+2,PH*0.16+2);ctx.fillStyle=t%10<5?C.nc:C.nm;ctx.fillText('네온 블러드',cx,PH*0.16);ctx.font='9px Galmuri11';ctx.fillStyle='#e8e0f0';ctx.fillText('— 리스티 —',cx,PH*0.16+14);ctx.restore();}
 // ---- 설명서 ----
@@ -18882,7 +18888,7 @@ function drawFighter0(a){
     if(hot&&f%3===0)state.parts.push({x:x+(Math.random()-.5)*30,y:y-6,vx:0,vy:-1,l:14,cs:['#ffb03c','#e8453c'],sz:2});}
   if(a.ghostT>0)ctx.globalAlpha=0.35;
   // (캐릭터 뒤 사각 그림자 제거)
-  if(a.skinD&&a.skinD.deco==='blaze'&&!(a.flash>0&&a.flash%2&&false)){drawFlameBody(a,x,y,sq);}else if(a.wheelT>0&&a.w.type==='robot'){drawRoboWheel(a,x,y,S);}else if(isDM(a)){try{drawDMBody(a,x,y,S,sq);}catch(e){}}else if(isVdAwk(a)){try{drawVdaBody(a,x,y,S,sq);}catch(e){}}else if(w.fgod&&!a.skinD){try{drawFgBody(a,x,y,S,sq);}catch(e){}}else if(w.midas&&!a.skinD){try{drawMdBody(a,x,y,S,sq);}catch(e){}}else if(w.mad&&!a.skinD){try{drawDrBody(a,x,y,S,sq);}catch(e){}}else if(w.risty){try{drawRsyBody(a,x,y,S,sq);}catch(e){}}else if(w.cast&&!a.skinD){try{drawCwBody(a,x,y,S,sq);}catch(e){}}else if(w.type==='eye'&&fsaLook(a)&&!a.skinD){try{drawFsaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.pg==='run'&&sraLook(a)&&!a.skinD){try{drawSraBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.phoenix&&pxaLook(a)&&!a.skinD){try{drawPxaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.smith&&!a.skinD){try{drawBsBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.pirate&&!a.skinD){try{drawPrBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(a.wsa&&!a.dop){try{drawWsaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(a.awk&&w.healer&&!a.skinD&&!a.dop){try{drawSnaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.portal&&!a.skinD){try{drawPTBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(isAsura(a)&&!a.dop){try{drawASBody(a,x,y,S);}catch(e){}}else if(isWZ(a)&&!a.dop){try{drawWZBody(a,x,y,S);}catch(e){}}else if(a.skinD&&a.skinD.deco==='glass'){drawGlassBody(a,x,y,S,sq,c,cl);}else if(a.skinD&&a.skinD.deco==='rhythm'){drawRhythmBody(a,x,y,S);}else{
+  if(a.skinD&&a.skinD.deco==='blaze'&&!(a.flash>0&&a.flash%2&&false)){drawFlameBody(a,x,y,sq);}else if(a.wheelT>0&&a.w.type==='robot'){drawRoboWheel(a,x,y,S);}else if(isDM(a)){try{drawDMBody(a,x,y,S,sq);}catch(e){}}else if(isVdAwk(a)){try{drawVdaBody(a,x,y,S,sq);}catch(e){}}else if(w.fgod&&!a.skinD){try{drawFgBody(a,x,y,S,sq);}catch(e){}}else if(w.midas&&!a.skinD){try{drawMdBody(a,x,y,S,sq);}catch(e){}}else if(w.mad&&!a.skinD){try{drawDrBody(a,x,y,S,sq);}catch(e){}}else if(w.risty){try{drawRsyBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.cast&&!a.skinD){try{drawCwBody(a,x,y,S,sq);}catch(e){}}else if(w.type==='eye'&&fsaLook(a)&&!a.skinD){try{drawFsaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.pg==='run'&&sraLook(a)&&!a.skinD){try{drawSraBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.phoenix&&pxaLook(a)&&!a.skinD){try{drawPxaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.smith&&!a.skinD){try{drawBsBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.pirate&&!a.skinD){try{drawPrBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(a.wsa&&!a.dop){try{drawWsaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(a.awk&&w.healer&&!a.skinD&&!a.dop){try{drawSnaBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(w.portal&&!a.skinD){try{drawPTBody(a,x,y,S,sq,c,cd,cl);}catch(e){}}else if(isAsura(a)&&!a.dop){try{drawASBody(a,x,y,S);}catch(e){}}else if(isWZ(a)&&!a.dop){try{drawWZBody(a,x,y,S);}catch(e){}}else if(a.skinD&&a.skinD.deco==='glass'){drawGlassBody(a,x,y,S,sq,c,cl);}else if(a.skinD&&a.skinD.deco==='rhythm'){drawRhythmBody(a,x,y,S);}else{
   px(x-S/2-sq,y-S/2+sq,a.guard?'#f5c542':cd,S+sq*2,S-sq*2);      // 테두리
   px(x-S/2+2-sq,y-S/2+2+sq,c,S-4+sq*2,S-4-sq*2);                 // 본체
   px(x-S/2+2-sq,y-S/2+2+sq,cl,S-4+sq*2,2);                        // 하이라이트
