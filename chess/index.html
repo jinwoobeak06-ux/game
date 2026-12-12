@@ -35,8 +35,8 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
 <style>
 #menu,#lobby{position:relative;z-index:2}
 .wrap{max-width:440px;margin:0 auto;padding:20px 16px 40px}
-.row6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0 14px}.row6 div{aspect-ratio:1;border-radius:8px;display:grid;place-items:center}.row6 div:nth-child(odd){background:#ededeb}.row6 div:nth-child(even){background:#3a3a3a}.row6 svg{width:88%}
-.sheet{background:rgba(255,255,255,.96);border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.14)}
+.row6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0 14px}.row6 div{aspect-ratio:1;border-radius:8px;display:grid;place-items:center}.row6 div:nth-child(odd){background:#dcdcdc}.row6 div:nth-child(even){background:#7b7b7b}.row6 svg{width:88%}
+.sheet{background:#fff;border-radius:14px;padding:22px}
 #menu h1{font-size:52px;line-height:1.05;font-weight:900;margin:0 0 4px;letter-spacing:-1px}
 #menu .lead{color:var(--sub);margin:0 0 14px}
 .box{border-top:1.5px solid var(--ink);padding:16px 0 8px}
@@ -105,12 +105,15 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
   <p class="lbl" id="copyMsg" style="word-break:break-all"></p>
 </div></section>
 
-<!-- ===== 게임 화면 ===== -->
+<!-- ===== 게임 화면 (화면 꽉 채움) ===== -->
 <style>
-#game{--bs:min(94vw,calc(100dvh - 250px),860px);display:flex;flex-direction:column;align-items:center;padding:10px 0 20px}
-#main,#side{display:flex;flex-direction:column;align-items:center}
-.hbar{width:var(--bs);display:flex;align-items:center;gap:8px;padding:8px 0}
-.chip{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:0 14px;min-height:44px;font-weight:900;box-shadow:inset 0 0 0 1.5px var(--ink);white-space:nowrap}
+#game{position:fixed;inset:0;z-index:5;background:#f2f2f2;display:grid;
+  --bs:min(100vw,calc(100dvh - 250px));grid-template-columns:1fr var(--bs) 1fr;grid-template-rows:auto var(--bs) auto 1fr;
+  grid-template-areas:". top ." "board board board" ". bot ." "side side side"}
+#barTop{grid-area:top}#barBot{grid-area:bot}#side{grid-area:side}
+#board{grid-area:board;justify-self:center}
+.hbar{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.chip{display:flex;align-items:center;gap:8px;background:#fff;border-radius:8px;padding:0 12px;min-height:44px;font-weight:900;white-space:nowrap}
 .chip .nm{overflow:hidden;text-overflow:ellipsis;max-width:38vw}
 .chip b{font-weight:700;color:var(--sub)}
 .dotc{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px var(--ink)}
@@ -119,53 +122,50 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
 .clk.run{background:var(--ink);color:#fff}
 .clk.low.run{animation:bl .5s infinite alternate}
 @keyframes bl{to{background:#fff;color:#111}}
-#board{position:relative;width:var(--bs);height:var(--bs);border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+#board{position:relative;width:var(--bs);height:var(--bs);touch-action:none;user-select:none;-webkit-user-select:none}
 #sqs{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
 .sq{position:relative}
-.sq.lt{background:#ededeb}.sq.dk{background:#3a3a3a}
-.sq.last{box-shadow:inset 0 0 0 calc(var(--bs)*.007) #8a8a8a}
-.sq.lt.last{background:#dededc}.sq.dk.last{background:#4a4a4a}
-.sq.sel{box-shadow:inset 0 0 0 calc(var(--bs)*.011) #8a8a8a}
-.sq.chk{animation:ck .6s infinite alternate}
-@keyframes ck{from{box-shadow:inset 0 0 0 calc(var(--bs)*.012) #8a8a8a}to{box-shadow:inset 0 0 calc(var(--bs)*.04) calc(var(--bs)*.012) #8a8a8a}}
-.sq.dot::after{content:"";position:absolute;left:37%;top:37%;width:26%;height:26%;border-radius:50%;background:#8a8a8a;z-index:3}
-.sq.cap::after{content:"";position:absolute;inset:5%;border-radius:50%;border:calc(var(--bs)*.008) solid #8a8a8a;z-index:3}
+.sq.lt{background:#dcdcdc}.sq.dk{background:#7b7b7b}
+.sq.lt.last{background:#c4c4c4}.sq.dk.last{background:#666}
+.sq.sel{box-shadow:inset 0 0 0 calc(var(--bs)*.01) #111}
+.sq.chk{animation:ck .5s infinite alternate}
+@keyframes ck{from{box-shadow:inset 0 0 0 calc(var(--bs)*.012) #111}to{box-shadow:inset 0 0 0 calc(var(--bs)*.012) #fff}}
+.sq.dot::after{content:"";position:absolute;left:38%;top:38%;width:24%;height:24%;border-radius:50%;background:rgba(0,0,0,.4);z-index:3}
+.sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:calc(var(--bs)*.008) solid rgba(0,0,0,.4);z-index:3}
 .sq .cf,.sq .cr{position:absolute;font-size:clamp(10px,calc(var(--bs)*.02),15px);font-weight:700;line-height:1}
 .sq .cf{right:5px;bottom:4px}.sq .cr{left:5px;top:4px}
-.sq.lt .cf,.sq.lt .cr{color:#8a8a8a}.sq.dk .cf,.sq.dk .cr{color:#9a9a9a}
+.sq.lt .cf,.sq.lt .cr{color:#7b7b7b}.sq.dk .cf,.sq.dk .cr{color:#dcdcdc}
 #pcs{position:absolute;inset:0;pointer-events:none}
 .pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .3s;will-change:transform}
-.pc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 calc(var(--bs)*.004) calc(var(--bs)*.004) rgba(0,0,0,.4))}
+.pc svg{width:100%;height:100%;display:block}
 .pc.drag{transition:none;z-index:5}
-.pc.drag svg{transform:scale(1.12)}
 .pc.gone{opacity:0}
-#status{width:var(--bs);display:flex;justify-content:space-between;gap:10px;font-weight:900;margin:4px 0}
+#side{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;min-height:0;background:#f2f2f2}
+#status{display:flex;justify-content:space-between;gap:10px;font-weight:900}
 #status span:last-child{color:var(--sub);font-weight:700;font-size:14px}
-#moves{width:var(--bs);display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:thin;min-height:36px}
-#moves span{flex:none;font-size:13px;padding:3px 8px;background:#fff;border-radius:6px}
+#moves{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;min-height:30px;flex:none}
+#moves span{flex:none;font-size:13px;padding:3px 8px;background:#fff;border-radius:6px;align-self:flex-start}
 #moves span em{font-style:normal;color:var(--sub);margin-right:3px}
 #moves span.cur{background:#111;color:#fff}
-#offer{width:var(--bs);background:#111;color:#fff;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+#offer{background:#111;color:#fff;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #offer span{flex:1;font-weight:700}
-#ctr{width:var(--bs);display:flex;gap:6px}
-#ctr button{flex:1;padding:0 6px;font-size:14px}
-@media (min-width:900px) and (min-aspect-ratio:5/4){
-  #game{--bs:min(calc(100dvh - 140px),calc(100vw - 420px),960px);flex-direction:row;justify-content:center;align-items:center;gap:32px;min-height:100dvh;padding:10px 16px}
-  #side{width:320px;align-items:stretch}
-  #side>*{width:100%!important}
-  #side #moves{flex-wrap:wrap;overflow-y:auto;max-height:40dvh;align-content:flex-start}
-  #side #ctr{flex-wrap:wrap}#side #ctr button{flex:1 1 40%}
+#ctr{display:flex;gap:6px;margin-top:auto}
+#ctr button{flex:1;padding:0 6px;font-size:14px;box-shadow:none;background:#fff}
+@media (min-aspect-ratio:1/1){
+  #game{--bs:min(100dvh,calc(100vw - 280px));grid-template-columns:var(--bs) 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"board top" "board side" "board bot"}
+  #board{justify-self:start}
+  #moves{flex-wrap:wrap;overflow-y:auto;flex:1;align-content:flex-start}
+  #ctr{flex-wrap:wrap}#ctr button{flex:1 1 40%}
 }
 </style>
 <section id="game" hidden>
-  <div id="main">
-    <div class="hbar" id="barTop"></div>
-    <div id="board"><div id="sqs"></div><div id="pcs"></div></div>
-    <div class="hbar" id="barBot"></div>
-  </div>
+  <div class="hbar" id="barTop"></div>
+  <div id="board"><div id="sqs"></div><div id="pcs"></div></div>
+  <div class="hbar" id="barBot"></div>
   <div id="side">
     <div id="status"><span id="stTxt"></span><span id="stSub"></span></div>
     <div id="moves"></div>
+    <div id="offer" hidden><span id="offerTxt"></span><button id="offYes">수락</button><button id="offNo">거절</button></div>
     <div id="ctr">
       <button id="bUndo">무르기</button>
       <button id="bFlip">뒤집기</button>
@@ -173,7 +173,6 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
       <button id="bResign">기권</button>
       <button id="bMenu">메뉴</button>
     </div>
-    <div id="offer" hidden><span id="offerTxt"></span><button id="offYes">수락</button><button id="offNo">거절</button></div>
   </div>
 </section>
 
@@ -186,7 +185,7 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
 .modal .acts{display:flex;gap:8px}.modal .acts button{flex:1}
 .promo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .promo button{height:auto;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
-.promo svg{width:100%;aspect-ratio:1}.promo button:nth-child(odd){background:#ededeb}.promo button:nth-child(even){background:#3a3a3a;color:#fff}
+.promo svg{width:100%;aspect-ratio:1}.promo button:nth-child(odd){background:#dcdcdc}.promo button:nth-child(even){background:#7b7b7b;color:#fff}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:60;max-width:90vw;text-align:center}
 </style>
 <div class="modal" id="endModal" hidden><div class="card">
@@ -650,9 +649,8 @@ N:'<path d="M31 75 C30 65 36 59 43 55 C37 56 30 58 26 54 C21 49 23 43 29 39 L42 
 Q:'<path d="M38 75 C40 64 42 57 42 51 H58 C58 57 60 64 62 75Z"/><ellipse cx="50" cy="51" rx="14" ry="3.6"/><path d="M35 48 L27 28 L39 37 L40 19 L50 31 L60 19 L61 37 L73 28 L65 48Z"/><circle cx="27.5" cy="27.5" r="4"/><circle cx="40" cy="19" r="4"/><circle cx="60" cy="19" r="4"/><circle cx="72.5" cy="27.5" r="4"/><circle cx="50" cy="27" r="4.2"/>',
 K:'<path d="M38 75 C40 64 42 57 42 51 H58 C58 57 60 64 62 75Z"/><ellipse cx="50" cy="51" rx="14" ry="3.6"/><path d="M35 49 C32 39 39 32 50 32 C61 32 68 39 65 49Z"/><ellipse cx="50" cy="32" rx="7" ry="2.4"/><path d="M47 9 H53 V15 H59 V21 H53 V29 H47 V21 H41 V15 H47Z"/>'};
 const DET={B:'<path d="M56 30 L46 41"/>',N:'<circle cx="44" cy="31" r="2.2" fill="currentColor" stroke="none"/><path d="M29 46.5 Q31 45 33 46.5"/>'};
-function pieceSVG(p){const t=p.toUpperCase(),w=p===t,s=BASE+SH[t],dc=w?'#9a9a9a':'#5a5a5a';
-  return `<svg class="ps ${w?'w':'b'}" viewBox="0 0 100 100"><g class="m" fill="url(#g${w?'W':'B'})">${s}</g><g fill="url(#gl)">${s}</g><g fill="none" stroke="${dc}" color="${dc}" stroke-width="1.8" stroke-linecap="round">${DET[t]||''}</g></svg>`;}
-document.head.insertAdjacentHTML('beforeend','<style>.ps.w .m ellipse{fill:url(#gWr)}.ps.b .m ellipse{fill:url(#gBr)}</style>');
+function pieceSVG(p){const t=p.toUpperCase(),w=p===t,dc=w?'#9a9a9a':'#7b7b7b';
+  return `<svg viewBox="0 0 100 100"><g fill="${w?'#fff':'#111'}">${BASE+SH[t]}</g><g fill="none" stroke="${dc}" color="${dc}" stroke-width="2" stroke-linecap="round">${DET[t]||''}</g></svg>`;}
 $('hero').innerHTML='KQRBNP'.split('').map((p,i)=>`<div>${pieceSVG(i%2?p.toLowerCase():p)}</div>`).join('');
 
 /* ---- 2D 보드: 말은 계속 이어서 부드럽게 미끄러짐 ---- */
