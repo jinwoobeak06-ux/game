@@ -105,34 +105,41 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
   <p class="lbl" id="copyMsg" style="word-break:break-all"></p>
 </div></section>
 
-<!-- ===== 게임 화면 (화면 꽉 채움) ===== -->
+<!-- ===== 게임 화면 (창 전체를 보드로 꽉 채움) ===== -->
 <style>
-#game{position:fixed;inset:0;z-index:5;background:#f2f2f2;display:grid;
-  --bs:min(100vw,calc(100dvh - 250px));grid-template-columns:1fr var(--bs) 1fr;grid-template-rows:auto var(--bs) auto 1fr;
-  grid-template-areas:". top ." "board board board" ". bot ." "side side side"}
-#barTop{grid-area:top}#barBot{grid-area:bot}#side{grid-area:side}
-#board{grid-area:board;justify-self:center}
-.hbar{display:flex;align-items:center;gap:8px;padding:6px 10px}
-.chip{display:flex;align-items:center;gap:8px;background:#fff;border-radius:8px;padding:0 12px;min-height:44px;font-weight:900;white-space:nowrap}
-.chip .nm{overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+#game{position:fixed;inset:0;z-index:5;background:#f2f2f2;display:flex;flex-direction:column;--u:min(1.25vw,1.25dvh)}
+.strip{display:flex;align-items:center;gap:6px;padding:5px 8px;flex:none;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:8px;background:#fff;border-radius:8px;padding:0 12px;min-height:40px;font-weight:900;white-space:nowrap}
+.chip .nm{overflow:hidden;text-overflow:ellipsis;max-width:30vw}
 .chip b{font-weight:700;color:var(--sub)}
 .dotc{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .dotc.w{background:#fff}.dotc.b{background:#111}
-.clk{margin-left:auto;font-variant-numeric:tabular-nums;font-size:22px;min-width:88px;justify-content:center}
+.clk{margin-left:auto;font-variant-numeric:tabular-nums;font-size:20px;min-width:80px;justify-content:center}
 .clk.run{background:var(--ink);color:#fff}
 .clk.low.run{animation:bl .5s infinite alternate}
 @keyframes bl{to{background:#fff;color:#111}}
-#board{position:relative;width:var(--bs);height:var(--bs);touch-action:none;user-select:none;-webkit-user-select:none}
+.hbar{display:contents}
+.mid{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+#status{font-weight:900;white-space:nowrap}
+#status span:last-child{color:var(--sub);font-weight:700;font-size:13px;margin-left:6px}
+#moves{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+#moves span{flex:none;font-size:13px;padding:3px 8px;background:#fff;border-radius:6px}
+#moves span em{font-style:normal;color:var(--sub);margin-right:3px}
+#moves span.cur{background:#111;color:#fff}
+#ctr{display:flex;gap:4px;flex:1;justify-content:center}
+#ctr button{min-height:40px;padding:0 12px;font-size:14px;box-shadow:none;background:#fff}
+#offer{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:9;background:#111;color:#fff;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+#board{position:relative;flex:1;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none}
 #sqs{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
 .sq{position:relative}
 .sq.lt{background:#dcdcdc}.sq.dk{background:#7b7b7b}
 .sq.lt.last{background:#c4c4c4}.sq.dk.last{background:#666}
-.sq.sel{box-shadow:inset 0 0 0 calc(var(--bs)*.01) #111}
+.sq.sel{box-shadow:inset 0 0 0 calc(var(--u)*.9) #111}
 .sq.chk{animation:ck .5s infinite alternate}
-@keyframes ck{from{box-shadow:inset 0 0 0 calc(var(--bs)*.012) #111}to{box-shadow:inset 0 0 0 calc(var(--bs)*.012) #fff}}
-.sq.dot::after{content:"";position:absolute;left:38%;top:38%;width:24%;height:24%;border-radius:50%;background:rgba(0,0,0,.4);z-index:3}
-.sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:calc(var(--bs)*.008) solid rgba(0,0,0,.4);z-index:3}
-.sq .cf,.sq .cr{position:absolute;font-size:clamp(10px,calc(var(--bs)*.02),15px);font-weight:700;line-height:1}
+@keyframes ck{from{box-shadow:inset 0 0 0 var(--u) #111}to{box-shadow:inset 0 0 0 var(--u) #fff}}
+.sq.dot::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);transform:translate(-50%,-50%);border-radius:50%;background:rgba(0,0,0,.4);z-index:3}
+.sq.cap::after{content:"";position:absolute;inset:6%;border-radius:18%;border:calc(var(--u)*.7) solid rgba(0,0,0,.4);z-index:3}
+.sq .cf,.sq .cr{position:absolute;font-size:clamp(10px,calc(var(--u)*1.6),15px);font-weight:700;line-height:1}
 .sq .cf{right:5px;bottom:4px}.sq .cr{left:5px;top:4px}
 .sq.lt .cf,.sq.lt .cr{color:#7b7b7b}.sq.dk .cf,.sq.dk .cr{color:#dcdcdc}
 #pcs{position:absolute;inset:0;pointer-events:none}
@@ -140,32 +147,16 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
 .pc svg{width:100%;height:100%;display:block}
 .pc.drag{transition:none;z-index:5}
 .pc.gone{opacity:0}
-#side{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;min-height:0;background:#f2f2f2}
-#status{display:flex;justify-content:space-between;gap:10px;font-weight:900}
-#status span:last-child{color:var(--sub);font-weight:700;font-size:14px}
-#moves{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;min-height:30px;flex:none}
-#moves span{flex:none;font-size:13px;padding:3px 8px;background:#fff;border-radius:6px;align-self:flex-start}
-#moves span em{font-style:normal;color:var(--sub);margin-right:3px}
-#moves span.cur{background:#111;color:#fff}
-#offer{background:#111;color:#fff;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#offer span{flex:1;font-weight:700}
-#ctr{display:flex;gap:6px;margin-top:auto}
-#ctr button{flex:1;padding:0 6px;font-size:14px;box-shadow:none;background:#fff}
-@media (min-aspect-ratio:1/1){
-  #game{--bs:min(100dvh,calc(100vw - 280px));grid-template-columns:var(--bs) 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"board top" "board side" "board bot"}
-  #board{justify-self:start}
-  #moves{flex-wrap:wrap;overflow-y:auto;flex:1;align-content:flex-start}
-  #ctr{flex-wrap:wrap}#ctr button{flex:1 1 40%}
-}
+@media(max-width:700px){#ctr{order:9;flex-basis:100%}#ctr button{flex:1;padding:0 4px}.mid{order:8;flex-basis:100%}}
 </style>
 <section id="game" hidden>
-  <div class="hbar" id="barTop"></div>
+  <div class="strip">
+    <div class="hbar" id="barTop"></div>
+    <div class="mid"><div id="status"><span id="stTxt"></span><span id="stSub"></span></div><div id="moves"></div></div>
+  </div>
   <div id="board"><div id="sqs"></div><div id="pcs"></div></div>
-  <div class="hbar" id="barBot"></div>
-  <div id="side">
-    <div id="status"><span id="stTxt"></span><span id="stSub"></span></div>
-    <div id="moves"></div>
-    <div id="offer" hidden><span id="offerTxt"></span><button id="offYes">수락</button><button id="offNo">거절</button></div>
+  <div class="strip">
+    <div class="hbar" id="barBot"></div>
     <div id="ctr">
       <button id="bUndo">무르기</button>
       <button id="bFlip">뒤집기</button>
@@ -174,6 +165,7 @@ input{height:44px;border-radius:10px;border:1.5px solid var(--ink);background:#f
       <button id="bMenu">메뉴</button>
     </div>
   </div>
+  <div id="offer" hidden><span id="offerTxt"></span><button id="offYes">수락</button><button id="offNo">거절</button></div>
 </section>
 
 <!-- ===== 모달 ===== -->
@@ -477,7 +469,7 @@ function fmtUp(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+Strin
 const clockMs=c=>G?(G.tc?G.clock[c]:G.used[c]):0;
 const clockTxt=c=>G?(G.tc?fmt(G.clock[c]):fmtUp(G.used[c])):'0:00';
 function bar(c,S){const md=material(c,S);
-  return `<span class="chip"><span class="dotc ${c}"></span><span class="nm"></span>${md>0?`<b>+${md}</b>`:''}</span><span class="clk chip" data-c="${c}"></span>`;}
+  return `<span class="chip"><span class="dotc ${c}"></span><span class="nm"></span>${md>0?`<b>+${md}</b>`:''}</span><span class="clk chip" data-c="${c}" style="order:5"></span>`;}
 function render(){
   if(!G)return;
   const S=G.s,chk=inCheck(S,S.turn)?kingSq(S.b,S.turn):-1;
@@ -698,8 +690,8 @@ boardEl.addEventListener('pointerdown',e=>{
 boardEl.addEventListener('pointermove',e=>{
   if(!drag)return;
   if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;drag.moved=true;drag.o.el.classList.add('drag');}
-  const r=boardEl.getBoundingClientRect(),s=r.width/8;
-  drag.o.el.style.transform=`translate(${e.clientX-r.left-s/2}px,${e.clientY-r.top-s/2}px)`;
+  const r=boardEl.getBoundingClientRect(),sw=r.width/8,sh=r.height/8;
+  drag.o.el.style.transform=`translate(${e.clientX-r.left-sw/2}px,${e.clientY-r.top-sh/2}px)`;
 });
 const dEnd=e=>{if(!drag)return;const d=drag;drag=null;if(!d.moved)return;
   const sq=sqAt(e.clientX,e.clientY),ms=sq>=0&&canAct()?legal(G.s).filter(m=>m.f===d.sq&&m.t===sq):[];
