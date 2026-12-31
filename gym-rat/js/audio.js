@@ -1,7 +1,7 @@
 // 소리: 진짜 녹음 효과음, 위치에 따라 들리는 소리, 상황 따라 바뀌는 음악
 import { clamp, damp, hyp } from './phys.js';
 let ctx = null, T = null, buf = null, off = 0, LEN = {}, ready = null, volS = .9, volM = .6, onSuspend = false; const N = {}, mus = {}, last = {}, live = new Set(); let L = { x: 0, y: 0, z: 0, c: 1, s: 0 }, under = false, cur = '', want = '', duck = 1, tm = {}, discoT = 0;
-const REF = { step: 15, voShout: 20, voScream: 24, voLaugh: 22, voRoar: 26, voWake: 24, voTalk: 13, voHmm: 12, voHuh: 13, voHeh: 14, voOuch: 20, snore: 15, crash: 24, quake: 26, ring: 24, clock: 24, doorbell: 24, smash: 17, meow: 13, hammer: 18, whoosh: 14, cage: 22, gulp: 14, toe: 20, slip: 20, snap: 15, flop: 10, flap: 6 }, get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.arrayBuffer(); };
+const REF = { step: 15, voShout: 20, voScream: 24, voLaugh: 22, voRoar: 26, voWake: 24, voTalk: 13, voHmm: 12, voHuh: 13, voHeh: 14, voOuch: 20, snore: 15, crash: 24, quake: 26, ring: 24, clock: 24, doorbell: 24, smash: 17, meow: 13, hammer: 18, whoosh: 14, cage: 22, gulp: 14, toe: 20, slip: 20, snap: 15, flop: 10, flap: 6 }, get = async u => { const r = await fetch(u + (window.__v || '')); if (!r.ok) throw new Error(u); return r.arrayBuffer(); };
 const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
 function build() {
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C({ latencyHint: 'interactive' }); const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -12; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; N.out = G(1); N.out.connect(cp); cp.connect(ctx.destination);

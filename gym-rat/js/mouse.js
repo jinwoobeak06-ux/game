@@ -5,6 +5,7 @@ import { texture } from './load.js';
 import { PR, PROBE } from './world.js';
 import { clamp, damp, angd } from './phys.js';
 import { Slash } from './fx.js';
+import { ATK } from './brain.js';
 
 export const OUTFIT = { living: ['knot'], kitchen: ['acc_kitchen'], gym: ['acc_gym', 'acc_gym_hair'], alley: ['acc_alley', 'acc_alley_chain', 'knot'], park: ['acc_park'], mart: ['acc_mart'], snow: ['acc_snow'], cheese: ['acc_cheese'], space: ['acc_space'], palace: ['acc_palace', 'acc_palace_cape'] };
 const PROP = ['prop_bell', 'prop_cup', 'prop_phone'];
@@ -127,10 +128,21 @@ export class MouseA extends Actor {
     // 이두: 굽힐수록 짧고 굵게, 가슴: 출렁
     for (const [n, i] of [['L', 0], ['R', 1]]) { const q = N['fore' + n].quaternion, a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), k = Math.min(1, a / 2.1), e = k * k * (3 - 2 * k), o = N['bic' + n], p = R['bic' + n], w = R['fore' + n]; o.scale.setScalar(1 + .17 * e); o.position.set(p.x - w.x * .03 * e, p.y - w.y * .03 * e, p.z + .010 * e); if (dt > 0) { const y = N.chest.matrixWorld.elements[13], ac = clamp(((y - (this.cy ?? y)) / Math.max(dt, .004) - (this.cv || 0)), -14, 14); if (i) { this.cv = (y - (this.cy ?? y)) / Math.max(dt, .004); this.cy = y; } this.pv[i] += (-this.pj[i] * 520 - this.pv[i] * 15) * dt - ac * .012; this.pj[i] = clamp(this.pj[i] + this.pv[i] * dt, -.035, .035); } mov('pec' + n, 0, this.pj[i] + (C.pec ? .020 * Math.max(0, Math.sin(this.t * 13 + i * 3.1)) : 0), 0); }
     this.obj.position.y = 0; r.updateMatrixWorld(true); { const y0 = b.y || 0; let up = 0; if (this.bt < this.bd + .1) for (const [n, h] of TOUCH) up = Math.max(up, y0 + h - N[n].matrixWorld.elements[13]); this.lift = Math.max(up, dt > 0 ? damp(this.lift, 0, 16, dt) : this.lift); if (this.lift > .004) { this.obj.position.y = this.lift; r.updateMatrixWorld(true); } this.ch.tail.o.floor = y0 + .22; this.ch.earL.o.floor = this.ch.earR.o.floor = y0 + .30; if (this.ch.cape) this.ch.cape.o.floor = y0 + .15; }
-    this.aim(dt, b);
+    this.grasp(dt, b); this.aim(dt, b);
     { const c = this.col; N.head.getWorldPosition(c[0][0]); c[0][0].y += 1.3; N.chest.getWorldPosition(c[1][0]); N.hips.getWorldPosition(c[2][0]); this.ch.earL.step(dt, null, MSC); this.ch.earR.step(dt, null, MSC); this.ch.tail.step(dt, [c[1], c[2]], MSC); this.ch.knot?.step(dt, [c[0]], MSC); this.ch.cape?.step(dt, [c[1], c[2]], MSC); }
     if (dt > 0 && this.eye) { const w = SWING[this.name], v = MouseA.v1 ||= V(), q = MouseA.v2 ||= V(); for (const n of 'LR') { const on = !!w && w[0].includes(n) && cur.time >= w[1] && cur.time <= w[2] && !(this.frz > 0), sl = this.sl[n]; if (!on && !sl.h.length) { sl.m.visible = false; continue; } if (on) { v.set(0, 0, 0); for (let i = 0; i < 3; i++) { const t = TIP[i], s = n === 'L' ? 1 : -1; v.add(q.set(t[0] * s, t[1], t[2]).applyMatrix4(N['f' + i + 'b' + n].matrixWorld)); } v.multiplyScalar(1 / 3); } sl.step(this.t, on, v, this.eye, .62, w ? w[3] : sl.k); } }
     const rg = b.rage || 0; this.u.uRage.value = damp(this.u.uRage.value, rg > 2 ? .30 + .16 * Math.sin(this.t * 9) : /chase|dive|grab|swipe|hunt/.test(b.st || '') ? .10 : 0, 4, dt || 1);
+  }
+  // 공격하는 손을 진짜 겨눈 곳(b.hp)까지 뻗는다. 보이는 손과 잡히는 자리가 똑같아진다
+  grasp(dt, b) {
+    const A = ATK[this.name] || (this.name === 'grab' ? ATK.grab : null), t = this.cur ? this.cur.time : 0, G = this.gh ||= V(); let w = 0; if (A && b.hp && b.st !== 'carry') { G.set(...b.hp); const u = clamp((t - A.c + .10) / (A.a - A.c + .06), 0, 1), d = clamp((t - A.b) / .24, 0, 1); w = u * u * (3 - 2 * u) * (1 - d * d * (3 - 2 * d)); this.gone1 = A.one; } this.gw = w > 0 ? w : damp(this.gw || 0, 0, 14, dt || .001); if (this.gw < .01) return;
+    const N = this.n, P = this.gp ||= { L: V(), R: V(), m: V(), t: V() }, L = this.gone1 ? ['R'] : ['L', 'R']; for (const n of L) this.palm(n, P[n]); P.m.copy(P.R); if (L.length > 1) P.m.add(P.L).multiplyScalar(.5); for (const n of L) { P.t.copy(P[n]).sub(P.m).multiplyScalar(.85).add(G).sub(P[n]).multiplyScalar(this.gw).add(P[n]); this.ik(n, P.t); }
+  }
+  palm(n, o) { return o.set(n === 'L' ? .075 : -.075, -.10, .024).applyMatrix4(this.n['hand' + n].matrixWorld); }
+  // 두 마디 팔: 팔꿈치를 굽혀 거리를 맞추고, 어깨를 돌려 방향을 맞춘다
+  ik(n, T_) {
+    const N = this.n, arm = N['arm' + n], el = N['fore' + n], K = this.kk ||= Array.from({ length: 7 }, () => V()), [S, E, W, a, c, ax, q0] = K, q = this.kq ||= Q(), qp = this.kr ||= Q(); arm.getWorldPosition(S); el.getWorldPosition(E); this.palm(n, W); const la = E.distanceTo(S), lb = W.distanceTo(E), d = clamp(T_.distanceTo(S), Math.abs(la - lb) + .1, (la + lb) * .999); a.copy(S).sub(E).normalize(); c.copy(W).sub(E).normalize(); const t0 = Math.acos(clamp(a.dot(c), -1, 1)), t1 = Math.acos(clamp((la * la + lb * lb - d * d) / (2 * la * lb), -1, 1)); ax.crossVectors(a, c); if (ax.lengthSq() < 1e-6) ax.set(0, 1, 0); ax.normalize();
+    const turnW = (o, r) => { o.parent.getWorldQuaternion(qp); o.quaternion.premultiply(qp).premultiply(r).premultiply(qp.invert()); o.updateMatrixWorld(true); }; turnW(el, q.setFromAxisAngle(ax, t1 - t0)); this.palm(n, W); a.copy(W).sub(S).normalize(); c.copy(T_).sub(S).normalize(); turnW(arm, q.setFromUnitVectors(a, c));
   }
   // 고개와 눈이 고양이를 따라간다
   aim(dt, b) {

@@ -30,6 +30,7 @@ export class Actor {
 }
 
 const PAW_UP = { walk: .04, trot: .035, panic: .045, push: .055, carry: .015, nap: .17 };       // 걸을 때 발끝이 바닥에 잠기지 않게
+const FLIP = .44, sm3 = u => u * u * (3 - 2 * u);      // 2단 점프 공중제비
 export class CatA extends Actor {
   constructor(g, skin) { super(g, CSC, lit(new T.MeshStandardMaterial({ roughness: .8 }), { rim: .38 })); this.iris = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .12, color: '#86d84a' }), { rim: 0 }); if (this.n.iris) this.n.iris.material = this.iris; this.face('normal'); this.wait = this.skin(skin || 'cheese').catch(() => {}); this.idle = 0; this.blink = 2; }
   async skin(id) { if (this.sk === id) return; this.sk = id; const s = SKINS.find(k => k.id === id) || SKINS[0], t = await texture(`img/cat_${s.id}.webp`); if (this.sk !== id) return; this.mat.map = t; this.mat.metalness = s.id === 'gold' ? .35 : 0; this.mat.roughness = s.id === 'gold' ? .42 : .8; this.mat.needsUpdate = true; this.iris.color.set(s.eye); this.ready = true; }
@@ -45,10 +46,12 @@ export class CatA extends Actor {
     else if (c.load) { an = sp > .4 ? 'carry' : 'strain'; k = sp > .4 ? clamp(sp / 2.8, .5, 1.8) : .28; f = sc ? 'panic' : 'normal'; }
     else if (sp > 3.4) { an = sc ? 'panic' : 'trot'; k = clamp(sp / 3.6, .7, 1.9); } else if (sp > .35) { an = 'walk'; k = clamp(sp / 1.7, .5, 1.8); }
     else if (sc) an = 'scared'; else if (this.idle > 9) an = 'sit'; else an = 'idle';
+    if (c.flip && !this.wf) { this.fl = 0; this.play('hop', { speed: 1.35, once: true, fade: .04, again: true }); an = 'hop'; } this.wf = c.flip; if (this.fl < FLIP) { an = 'hop'; once = true; f = sc ? 'panic' : 'happy'; }
     if (once && this.name === an) this.cur.timeScale = k; else this.play(an, { speed: k, once, fade }); this.face(f); this.mix.update(dt);
     r.position.set(c.x, c.y, c.z); this.yaw = turn(this.yaw, c.yaw || 0, 1 - Math.exp(-18 * dt)); r.rotation.set(0, this.yaw, 0);
     // 착지할 때 납작, 뛸 때 길쭉
     const v = c.vy || 0, tg = c.st === 'air' ? clamp(1 + Math.abs(v) * .012, 1, 1.2) : 1; if (this.was === 'air' && c.st === 'ground') this.sq = .72; this.was = c.st; this.sq = damp(this.sq ?? 1, tg, 12, dt); const q = 1 / Math.sqrt(this.sq); this.obj.scale.set(CSC * q, CSC * this.sq, CSC * q);
-    if (c.tumble) { this.obj.rotation.x += dt * 13; this.obj.position.y = .5 - .5 * Math.cos(this.obj.rotation.x); } else { this.obj.rotation.x = 0; this.obj.position.y = this.up = damp(this.up || 0, PAW_UP[this.name] || 0, 14, dt); }
+    if (this.fl < FLIP && !c.tumble) { this.fl = c.st === 'ground' ? FLIP : this.fl + dt; const a = this.fl >= FLIP ? 0 : 6.2832 * sm3(this.fl / FLIP), h = .58; this.obj.rotation.x = a; this.obj.position.set(0, h - h * Math.cos(a), -h * Math.sin(a)); }
+    else if (c.tumble) { this.obj.rotation.x += dt * 13; this.obj.position.y = .5 - .5 * Math.cos(this.obj.rotation.x); } else { this.obj.rotation.x = this.obj.position.z = 0; this.obj.position.y = this.up = damp(this.up || 0, PAW_UP[this.name] || 0, 14, dt); }
   }
 }

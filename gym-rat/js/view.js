@@ -11,7 +11,7 @@ import { Props } from './props.js';
 import { Fish, rig, folds } from './fish.js';
 import { clamp, lerp, damp, hyp, turn, angd, DEN } from './phys.js';
 import { TOP, FL } from './tun.js';
-import { fishPath } from './ui.js';
+import { fishPath, $ } from './ui.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), TAU = Math.PI * 2;
 const SC = { banana: 1.45, trap: 1.6, shake: 1.6, mirror: 1.7, decoy: 1.15, dbthrow: 1.9, toaster: 1.8, board: 1.7, cereal: 1.9, kettlebells: 2.2, plates: 2, pan: 1.15, duck: 1.55, phone: 1.1, planks: 1, rim: 1, slipper: 1.15 };
@@ -85,7 +85,14 @@ export class View {
     if (G) this.play(dt, G, c, o); this.stayStep(dt, G); this.camera(dt, c, o);
     // 빛: 방마다 노출을 천천히 맞춘다
     const p = this.cam.position, rm = U ? 'D' : W.roomAt(p.x, p.z) || 'H', q = this.focus || p; this.rm = rm; const lu = (W.lum(p.x, p.y, p.z) + W.lum(q.x, q.y + .8, q.z) * 1.4) / 2.4, want = U ? 1.22 : clamp(1.28 / (Math.pow(lu, .35) + .18), .86, 1.7); this.ex = this.exSnap ? want : damp(this.ex, want, 1.8, dt); this.exSnap = false; this.r.toneMappingExposure = this.ex;
-    const f = this.focus || p; this.sun.position.set(f.x + 5, f.y + 34, f.z + 6); this.sun.target.position.set(f.x, f.y, f.z); this.fx.update(dt); this.cam.updateMatrixWorld(); if (!U) W.show(this.cam); const seen = W.seen; for (const [m, r] of this.room) m.visible = !seen || seen.has(r); if (this.skip) return; if (this.lite && this.fr % 2) this.r.shadowMap.needsUpdate = true; this.r.render(this.s, this.cam);
+    const f = this.focus || p; this.sun.position.set(f.x + 5, f.y + 34, f.z + 6); this.sun.target.position.set(f.x, f.y, f.z); this.fx.update(dt); this.cam.updateMatrixWorld(); if (!U) W.show(this.cam); const seen = W.seen; for (const [m, r] of this.room) m.visible = !seen || seen.has(r); if (this.ci) this.ci.t += dt; if (this.skip) return; if (this.lite && this.fr % 2) this.r.shadowMap.needsUpdate = true; this.r.render(this.s, this.cam); if (this.ci) this.drawCut();
+  }
+  // 분노 컷인: 화면을 가로지르는 띠에 포효하는 쥐만 따로 그린다 (배경은 붉은 집중선)
+  cutIn(i) { if (this.under || !this.mice[i]) return; this.ci = { t: 0, i }; this.sun.layers.enable(1); this.mice[i].root.traverse(o => o.layers.enable(1)); const e = $('cutin'); e.className = ''; void e.offsetWidth; e.className = 'on'; }
+  drawCut() {
+    const q = this.ci, m = this.mice[q.i], b = this.G?.brains[q.i], r = this.r, W = this.W, H = this.H, s = this.s; if (!m || !b || q.t > 1.5 || this.under) { this.ci = null; $('cutin').className = ''; return; }
+    const c = this.cam2 ||= new T.PerspectiveCamera(24, 1, .1, 60), h = m.world('head', this.hc ||= V()), y = b.yaw + .42, k = Math.min(1, q.t / 1.4), d = 9.6 - 1.6 * k, sk = q.t < 1.3 ? .07 : 0, bh = Math.round(H * .30); c.layers.set(1); c.position.set(b.x + Math.sin(y) * d + (Math.random() - .5) * sk, h.y - .9 + (Math.random() - .5) * sk, b.z + Math.cos(y) * d); c.lookAt(h.x, h.y + .75, h.z); c.aspect = W / bh; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    const bg = s.background, vis = m.root.visible; s.background = this.red ||= new T.Color('#7a0d0a'); m.root.visible = true; r.setScissorTest(true); r.setScissor(0, Math.round(H * .35), W, bh); r.setViewport(0, Math.round(H * .35), W, bh); r.render(s, c); r.setScissorTest(false); r.setViewport(0, 0, W, H); m.root.visible = vis; s.background = bg;
   }
   play(dt, G, me, o) {
     const U = this.under, t = this.t, seen = this.world.seen, L = PR.uLan.value; let li = 0;

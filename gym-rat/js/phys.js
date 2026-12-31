@@ -63,7 +63,7 @@ export class Mover {
     if (this.stk > 0) { this.stk -= dt * (I.jump ? 5 : 1); m = 0; this.buf = 0; if (this.stk <= 0) this.say('free'); }
     if (this.man) return this.mantle(dt); if (this.cl) return this.climbing(dt, I, m, dirx, dirz);
     const wat = p.water, wet = wat && this.y < wat.y - .15 && this.y > .2 && ((this.x - wat.x) / (wat.w + .2)) ** 2 + ((this.z - wat.z) / (wat.d + .2)) ** 2 < 1;
-    if (wet) { if (this.st !== 'swim') { this.say('splash', Math.abs(this.vy)); this.st = 'swim'; } this.y = damp(this.y, wat.y - .62, 9, dt); this.vy = 0; this.vx = damp(this.vx, dirx * m * 2.6, 5, dt); this.vz = damp(this.vz, dirz * m * 2.6, 5, dt); if (this.buf) { this.buf = 0; this.vy = 9.2; this.y = wat.y - .14; this.st = 'air'; this.say('jump'); } }
+    if (wet) { if (this.st !== 'swim') { this.say('splash', Math.abs(this.vy)); this.st = 'swim'; } this.y = damp(this.y, wat.y - .62, 9, dt); this.vy = 0; this.vx = damp(this.vx, dirx * m * 2.6, 5, dt); this.vz = damp(this.vz, dirz * m * 2.6, 5, dt); this.dj = 1; if (this.buf) { this.buf = 0; this.vy = 9.2; this.y = wat.y - .14; this.st = 'air'; this.say('jump'); } }
     else {
       if (this.st === 'swim') { this.st = 'air'; if (this.vy < 1) this.vy = 1; }
       const gr = this.st === 'ground', top = this.load ? CARRY * (1 + this.help * .42) : RUN, want = m < .55 ? Math.min(WALK, m * 5) : lerp(WALK + 1, top, (m - .55) / .45);
@@ -71,6 +71,8 @@ export class Mover {
       if (this.dsh > 0) { this.dsh -= dt; const v = 12.5; this.vx = this.dx * v; this.vz = this.dz * v; if (this.vy < 0) this.vy *= .4; }
       else { const k = gr ? 13 : 4.2; this.vx = damp(this.vx, dirx * want * (m > 0 ? 1 : 0), k, dt); this.vz = damp(this.vz, dirz * want * (m > 0 ? 1 : 0), k, dt); }
       if (this.buf && (gr || this.coy > 0)) { this.buf = 0; this.coy = 0; this.vy = this.load ? 7.7 : 9.7; this.st = 'air'; this.air = 0; this.say('jump'); }
+      else if (I.jump && !gr && this.dj && !this.nodj) { this.dj = 0; this.buf = 0; this.vy = this.load ? 6.6 : 9.3; this.air = 0; this.flip = .46; if (m > .3) { this.vx += (dirx * want - this.vx) * .7; this.vz += (dirz * want - this.vz) * .7; this.yaw = turn(this.yaw, this.face, .7); } this.say('djump'); }
+      if (gr) this.dj = 1; if (this.flip > 0) this.flip -= dt;
       if (!gr) { this.vy -= (this.vy > 0 && !I.held ? 44 : this.vy < 0 ? 33 : G) * dt; this.vy = Math.max(this.vy, -26); }
     }
     // 가로 이동
@@ -86,13 +88,13 @@ export class Mover {
     const y0 = this.y, was = this.st === 'ground'; this.y += this.vy * dt; const g = p.floor(this.x, this.z, Math.max(y0, this.y), this.r * .62), on = p.on; this.onTag = on?.tag || ''; if (on?.pr?.s.ball) { this.vx += (this.x - on.pr.X) * 14 * dt; this.vz += (this.z - on.pr.Z) * 14 * dt; } this.belt = this.onTag === 'belt' && was ? p.beltv || 0 : 0;
     if (this.vy > 0) { const c = p.ceil(this.x, this.z, y0 + this.h - .15, this.r * .5); if (this.y + this.h > c) { this.y = c - this.h; this.vy = 0; } }
     if (this.y <= g || was && this.vy <= 0 && g > this.y - .34) {
-      if (!was) { const v = -this.vy; if (this.onTag === 'bounce' && v > 5.5 && !this.load) { this.vy = I.held ? Math.min(15.5, v * 1.04 + 1.5) : Math.min(9, v * .6); this.y = g; this.say('boing', v); this.air = 0; return; } this.say('land', v, this.onTag); }
-      this.y = was ? damp(this.y, g, 26, dt) : g; if (Math.abs(this.y - g) < .01) this.y = g; this.vy = 0; this.st = 'ground'; this.coy = .1; this.air = 0;
+      if (!was) { const v = -this.vy; if (this.onTag === 'bounce' && v > 5.5 && !this.load) { this.vy = I.held ? Math.min(15.5, v * 1.04 + 1.5) : Math.min(9, v * .6); this.y = g; this.say('boing', v); this.air = 0; this.dj = 1; this.flip = 0; return; } this.say('land', v, this.onTag); }
+      this.y = was ? damp(this.y, g, 26, dt) : g; if (Math.abs(this.y - g) < .01) this.y = g; this.vy = 0; this.st = 'ground'; this.coy = .1; this.air = 0; this.flip = 0;
     } else { if (was) this.vy = Math.min(this.vy, 0); this.st = 'air'; this.coy = Math.max(0, this.coy - dt); this.air += dt; }
     this.sp = hyp(this.vx, this.vz);
   }
   into(c, dx, dz) { const cx = clamp(this.x, c.x0, c.x1), cz = clamp(this.z, c.z0, c.z1), ax = cx - this.x, az = cz - this.z, l = hyp(ax, az); return l < .02 || (ax * dx + az * dz) / l > .55; }
-  grab(c, dx, dz) { this.cl = c; this.vx = this.vy = this.vz = 0; const w = c.x1 - c.x0, d = c.z1 - c.z0; let nx = 0, nz = 0; const lx = (this.x - (c.x0 + c.x1) / 2) / (w / 2 + .3), lz = (this.z - (c.z0 + c.z1) / 2) / (d / 2 + .3); if (Math.abs(lx) > Math.abs(lz)) nx = Math.sign(lx) || -Math.sign(dx) || 1; else nz = Math.sign(lz) || -Math.sign(dz) || 1; this.cn = { x: nx, z: nz }; this.st = 'climb'; this.y = Math.max(this.y, c.y0 - .55); this.say('grip'); this.air = 0; }
+  grab(c, dx, dz) { this.cl = c; this.vx = this.vy = this.vz = 0; const w = c.x1 - c.x0, d = c.z1 - c.z0; let nx = 0, nz = 0; const lx = (this.x - (c.x0 + c.x1) / 2) / (w / 2 + .3), lz = (this.z - (c.z0 + c.z1) / 2) / (d / 2 + .3); if (Math.abs(lx) > Math.abs(lz)) nx = Math.sign(lx) || -Math.sign(dx) || 1; else nz = Math.sign(lz) || -Math.sign(dz) || 1; this.cn = { x: nx, z: nz }; this.st = 'climb'; this.y = Math.max(this.y, c.y0 - .55); this.say('grip'); this.air = 0; this.dj = 1; this.flip = 0; }
   climbing(dt, I, m, dx, dz) {
     const c = this.cl, n = this.cn, p = this.p, tx = n.x ? (n.x > 0 ? c.x1 : c.x0) + n.x * .10 : clamp(this.x, c.x0 + .2, Math.max(c.x0 + .2, c.x1 - .2)), tz = n.z ? (n.z > 0 ? c.z1 : c.z0) + n.z * .10 : clamp(this.z, c.z0 + .2, Math.max(c.z0 + .2, c.z1 - .2)); this.x = damp(this.x, tx, 16, dt); this.z = damp(this.z, tz, 16, dt); this.yaw = turn(this.yaw, Math.atan2(-n.x, -n.z), 1 - Math.exp(-16 * dt));
     const up = -(dx * n.x + dz * n.z) * m, side = m * (n.x ? dz : dx); this.y += (Math.abs(up) > .2 ? up : 0) * 3.7 * dt; if (n.x) this.z += side * 2 * dt; else this.x += side * 2 * dt; this.sp = m * 3; this.vy = 0;
@@ -104,4 +106,4 @@ export class Mover {
   }
   mantle(dt) { const q = this.man; q.t += dt / .30; const t = Math.min(1, q.t), u = Math.min(1, t * 1.6), f = Math.max(0, (t - .35) / .65); this.y = lerp(q.y0, q.y1, 1 - (1 - u) ** 2) + Math.sin(t * Math.PI) * .12; this.x = lerp(q.x0, q.x1, f); this.z = lerp(q.z0, q.z1, f); this.st = 'mantle'; this.sp = 2; if (t >= 1) { this.man = null; this.y = q.y1; this.st = 'ground'; this.vy = 0; } }
 }
-Mover.prototype.dsh = 0; Mover.prototype.nocl = 0;
+Mover.prototype.dsh = 0; Mover.prototype.nocl = 0; Mover.prototype.dj = 1; Mover.prototype.flip = 0;

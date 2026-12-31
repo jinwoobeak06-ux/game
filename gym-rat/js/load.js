@@ -9,7 +9,7 @@ export function progress(fn) { onProg = fn; }
 const tick = (u, v) => { prog.set(u, v); if (!onProg) return; let a = 0, b = 0; for (const k in KB) { b += KB[k]; a += KB[k] * (prog.get(k) || 0); } onProg(a / b); };
 
 async function bytes(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const r = await fetch(url + (window.__v || '')); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!r.body?.getReader) { const b = new Uint8Array(await r.arrayBuffer()); tick(url, 1); return b; }
   const rd = r.body.getReader(), parts = []; let n = 0; const tot = (KB[url] || 100) * 1024;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; tick(url, Math.min(.98, n / tot)); }

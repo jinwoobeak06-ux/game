@@ -56,6 +56,8 @@ export class Sim {
   rattle(id) { const c = this.cats.get(id); if (!c || c.jail !== 'cage') return false; const need = (this.solo ? 13 : 30) + c.hits * 4; c.wr = (c.wr || 0) + 1; c.wp = c.wr / need; if (c.wr % 4 === 0) this.noise(c.x, c.z, 9, 'cage'); if (c.wr < need) return false; c.wr = c.wp = 0; return this.rescue(id, id); }
   // 전축·전화기·자명종으로 쥐를 꾀어낸다
   gadget(id, k) { const c = this.cats.get(id); if (!this.can(c) || (this.gcd[k] || 0) > this.t) return false; this.gcd[k] = this.t + 50; this.ev('gadget', { k, id }); for (const b of this.brains) b.lure(k); return true; }
+  // 친구 화면에서 쥐 손이 자기 고양이에게 닿았을 때
+  grabbed(id, m) { const c = this.cats.get(id), b = this.brains[m]; if (!c || !b || c.jail || c.out || c.safe > 0 || b.hold && b.st === 'carry' || /sleep|carry|cageput|slip|ouch|stun|drink|mirror|wakeup|fury/.test(b.st)) return false; b.got(id); return true; }
   meow(id) { const c = this.cats.get(id); if (!c || c.out) return false; this.ev('meow', { id }); if (!c.jail && !c.under) this.noise(c.x, c.z, 24, 'meow'); return true; }
   show(id, k, a) { this.ev('fx', { k, id, a }); return true; }
   remove(id) { const c = this.cats.get(id); if (!c) return; if (c.load) this.drop(id); if (c.item !== null) this.lay(id, 1); for (const b of this.brains) { if (b.hold === id) { b.hold = null; b.next(); } if (b.tgt === id) b.tgt = null; } this.cats.delete(id); this.ev('bye', { id }); this.check(); }
@@ -71,7 +73,7 @@ export class Sim {
     for (const h of this.cheese) this.stepCheese(h, dt);
     for (const s of this.shots) { s.t += dt; s.vy -= 20 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.t > .06) for (const c of this.cats.values()) if (!c.jail && !c.out && !c.under && !c.safe && hyp(c.x - s.x, c.y + .5 - s.y, c.z - s.z) < 1.0) { s.dead = 1; c.safe = 1.0; this.ev('hit', { id: c.id, vx: s.vx, vz: s.vz }); break; } if (s.y < .2 || s.t > 3) { s.dead = 1; this.ev('thud', { x: s.x, z: s.z }); } } if (this.shots.length) this.shots = this.shots.filter(s => !s.dead);
     for (const o of this.items) if (o.st === 3 && (o.w = (o.w || 0) + dt) > 34) { o.st = 0; o.w = 0; o.x = o.hx; o.y = o.hy; o.z = o.hz; o.used = 0; }
-    const n = this.cheese.filter(h => h.st === 4).length; if (n === 3 && !this.open) { this.open = true; this.ph.flap.off = true; for (const b of this.brains) { b.rage = 3; b.say('rage', 1); } this.ev('open'); }
+    const n = this.cheese.filter(h => h.st === 4).length; if (n === 3 && !this.open) { this.open = true; this.ph.flap.off = true; this.ev('open'); for (const b of this.brains) b.fury(); }
     if (this.phase === 'run' && this.open && this.done && this.t - (this.lastOut ||= this.t) > 40) this.finish(true);
   }
   stepCheese(h, dt) {

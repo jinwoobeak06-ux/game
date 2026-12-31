@@ -40,7 +40,9 @@ export class Player {
     if (c.under) this.below(dt, I); else this.above(dt, I);
     // 화면과 다른 사람에게 알릴 상태
     Object.assign(c, { x: m.x, y: m.y, z: m.z, yaw: m.yaw, vx: m.vx, vz: m.vz, vy: m.vy, sp: m.sp, st: c.under ? 'under' : m.st, air: m.air, dash: m.dsh > 0, dig: c.under && m.dig, stk: Math.max(0, m.stk) });
-    for (const e of m.ev) this.ev.push(e); m.ev.length = 0;
+    c.flip = m.flip > 0; for (const e of m.ev) this.ev.push(e); m.ev.length = 0;
+    // 손님일 때: 내 화면에서 쥐 손이 닿았는지는 내가 판단한다 (늦게 도착한 소식 때문에 억울하게 잡히지 않게)
+    if (!s.live) { this.gc = (this.gc || 0) - dt; if (this.gc <= 0) s.brains.forEach((b, i) => { if (b.grabs(c)) { this.gc = .4; this.req('grabbed', i); } }); }
     if (s.open && m.x > 93.4 && !c.out) { this.req('leave'); }
   }
   above(dt, I) {
