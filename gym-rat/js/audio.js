@@ -1,0 +1,49 @@
+// 소리: 진짜 녹음 효과음, 위치에 따라 들리는 소리, 상황 따라 바뀌는 음악
+import { clamp, damp, hyp } from './phys.js';
+let ctx = null, T = null, buf = null, off = 0, LEN = {}, ready = null, volS = .9, volM = .6, onSuspend = false; const N = {}, mus = {}, last = {}, live = new Set(); let L = { x: 0, y: 0, z: 0, c: 1, s: 0 }, under = false, cur = '', want = '', duck = 1, tm = {}, discoT = 0;
+const REF = { step: 15, voShout: 20, voScream: 24, voLaugh: 22, voRoar: 26, voWake: 24, voTalk: 13, voHmm: 12, voHuh: 13, voHeh: 14, voOuch: 20, snore: 15, crash: 24, quake: 26, ring: 24, clock: 24, doorbell: 24, smash: 17, meow: 13, hammer: 18, whoosh: 14, cage: 22, gulp: 14, toe: 20, slip: 20, snap: 15, flop: 10, flap: 6 }, get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.arrayBuffer(); };
+const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+function build() {
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C({ latencyHint: 'interactive' }); const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -12; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; N.out = G(1); N.out.connect(cp); cp.connect(ctx.destination);
+  N.sfx = G(volS); N.ui = G(volS); N.lp = ctx.createBiquadFilter(); N.lp.type = 'lowpass'; N.lp.frequency.value = 19000; N.sfx.connect(N.lp); N.lp.connect(N.out); N.ui.connect(N.out); N.mus = G(volM * .8); N.mlp = ctx.createBiquadFilter(); N.mlp.type = 'lowpass'; N.mlp.frequency.value = 19000; N.mus.connect(N.mlp); N.mlp.connect(N.out);
+}
+async function load() {
+  if (ready) return ready; ready = (async () => { const [a, j, m] = await Promise.all([get('snd/sfx.mp3'), get('snd/sfx.json'), get('snd/music.json')]); T = JSON.parse(new TextDecoder().decode(j)); LEN = JSON.parse(new TextDecoder().decode(m)); A.raw = a; for (const k of ['title', 'sneak', 'den', 'chase']) track(k); if (ctx) await decode(); })().catch(() => { ready = null; }); return ready;
+}
+async function decode() { if (!A.raw || buf || !ctx) return; const r = A.raw; A.raw = null; buf = await ctx.decodeAudioData(r); const d = buf.getChannelData(0); let i = 0; const n = Math.min(d.length, buf.sampleRate * .3); while (i < n && Math.abs(d[i]) < .35) i++; off = i < n ? i / buf.sampleRate - .1 : 0; if (want) { const w = want; want = ''; cur = ''; A.music(w); } }
+function track(k) { const m = mus[k] ||= {}; m.p ||= get(`snd/${k}.mp3`).then(a => { m.a = a; }).catch(() => { m.p = null; }); return m; }
+async function song(k) { const m = track(k); await m.p; if (!m.b && m.a && ctx) { const a = m.a; m.a = null; m.b = await ctx.decodeAudioData(a); } return m.b; }
+const ONCE = { win: 1, lose: 1 };
+export const A = {
+  start() { try { if (!ctx) build(); if (!ctx) return; if (ctx.state !== 'running' && !onSuspend) ctx.resume(); if (A.raw) decode(); } catch { /* 소리 없이 진행 */ } }, load,
+  vol(s, m) { volS = s; volM = m; if (!ctx) return; const t = ctx.currentTime; N.sfx.gain.setTargetAtTime(s, t, .05); N.ui.gain.setTargetAtTime(s, t, .05); N.mus.gain.setTargetAtTime(m * .8 * duck, t, .05); },
+  // 효과음 하나. x가 있으면 그 자리에서 나는 소리
+  sfx(n, o = {}) {
+    const q = T?.[n]; if (!q || !buf || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime; if (t - (last[n] || -1) < .045 || live.size > 30) return; last[n] = t; let i = Math.floor(Math.random() * q.c.length); if (q.c.length > 1 && i === q.i) i = (i + 1) % q.c.length; q.i = i; const [s, d] = q.c[i]; let v = q.v * (o.v ?? 1), pan = 0, lp = 0, bus = N.ui;
+    if (o.x !== undefined) { const dx = o.x - L.x, dz = o.z - L.z, dy = (o.y ?? 0) - L.y, D = hyp(dx, dz, dy * .6), R = REF[n] || 9; v *= 1 / (1 + (Math.max(0, D - 2) / R) ** 2.1); if (v < .012) return; const h = hyp(dx, dz) || 1; pan = clamp((dx * L.c - dz * L.s) / h * Math.min(1, h / 5) * .85, -1, 1); lp = D > 16 ? clamp(16000 * 14 / D, 1600, 16000) : 0; bus = N.sfx; }
+    const b = ctx.createBufferSource(); b.buffer = buf; b.playbackRate.value = (o.r || 1) * (.96 + Math.random() * .08); const g = G(v); let e = b; if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; e.connect(f); e = f; } e.connect(g); e = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; e.connect(p); e = p; } e.connect(bus); b.start(t + (o.d || 0), Math.max(0, s + off), d + .05); live.add(b); b.onended = () => { live.delete(b); g.disconnect(); }; return b;
+  },
+  world(k, d) {
+    if (k === 'step') { A.sfx('step', { x: d.x, y: 0, z: d.z, v: d.p * (d.u ? .9 : 1), r: d.p > .8 ? 1 : 1.12 }); if (Math.random() < .10 && !d.u) A.sfx('creak', { x: d.x, y: 0, z: d.z, d: .12 }); if (d.p > .8 && d.d < 16 && Math.random() < .16) A.sfx('pant', { x: d.x, y: 7, z: d.z }); }
+    else if (k === 'prop') A.sfx(d.k, { x: d.x, y: d.y, z: d.z, v: d.v }); else if (k === 'glass') A.sfx('smash', d); else if (k === 'flop') A.sfx(d.dry ? 'box' : 'flop', { x: d.x, y: d.y, z: d.z, v: d.v * (d.dry ? .5 : 1), r: d.r }); else if (k === 'flap') A.sfx('flap', { x: d.x, y: d.y, z: d.z, v: d.v, r: d.r });
+  },
+  music(k) {
+    if (k === want) return; want = k; if (!ctx || !buf) { track(k); return; } const fast = /chase|escape|win|lose/.test(k), old = N.cur, t = ctx.currentTime; if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, fast ? .07 : .45); const s = old.s; setTimeout(() => { try { s.stop(); } catch { /* 이미 멈춤 */ } }, fast ? 500 : 2400); N.cur = null; } if (!k) return;
+    song(k).then(b => { if (!b || want !== k) return; const s = ctx.createBufferSource(), g = G(0), t = ctx.currentTime; s.buffer = b; const p = .12 + off; if (!ONCE[k]) { s.loop = true; s.loopStart = Math.max(0, p); s.loopEnd = p + LEN[k]; } s.connect(g); g.connect(N.mus); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (fast ? .06 : 1)); s.start(t, ONCE[k] ? 0 : Math.max(0, p)); N.cur = { s, g }; if (ONCE[k]) s.onended = () => { if (want === k) A.music('den'); }; }).catch(() => {});
+  },
+  // 전축에서 나오는 디스코
+  disco(on) { if (!ctx || !on) { if (N.dj) { try { N.dj.s.stop(); } catch { /* 이미 멈춤 */ } N.dj = null; } discoT = 0; return; } discoT = 14; if (N.dj) return; N.dj = { s: { stop() {} } }; song('disco').then(b => { if (!b || !N.dj) return; const s = ctx.createBufferSource(), h = ctx.createBiquadFilter(), g = G(0), p = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1); s.buffer = b; s.loop = true; s.loopStart = .12 + off; s.loopEnd = .12 + off + LEN.disco; h.type = 'highpass'; h.frequency.value = 170; s.connect(h); h.connect(g); g.connect(p); p.connect(N.sfx); s.start(0, .12 + off); N.dj = { s, g, p }; }); },
+  under(on) { if (on === under) return; under = on; if (!ctx) return; const t = ctx.currentTime; N.lp.frequency.setTargetAtTime(on ? 620 : 19000, t, .06); },
+  // 매 프레임: 듣는 자리와 저절로 나는 소리들
+  ear(cam, f, dt, near, S) {
+    const s = S.sim, me = S.me; if (!s) return; const p = cam.position, x = f?.x ?? p.x, y = f?.y ?? p.y, z = f?.z ?? p.z, yaw = Math.atan2(p.x - x, p.z - z); L.x = x * .75 + p.x * .25; L.y = y; L.z = z * .75 + p.z * .25; L.c = Math.cos(under ? 0 : yaw); L.s = Math.sin(under ? 0 : yaw); if (!ctx || ctx.state !== 'running' || S.paused) return; const every = (k, d, fn) => { tm[k] = (tm[k] ?? Math.random() * d) - dt; if (tm[k] <= 0) { tm[k] = d * (.85 + Math.random() * .3); fn(); } };
+    if (S.mode === 'play' && me && !me.jail && !me.out) { if (me.st === 'ground' && me.sp > 2) { tm.pat = (tm.pat || 0) - dt * me.sp; if (tm.pat <= 0) { tm.pat = me.load ? 1.15 : 1.0; A.sfx(me.y > .03 && me.y < .3 ? 'patc' : 'pat', { x: me.x, y: me.y, z: me.z, v: me.sp > 4 ? 1 : .6 }); } } else if (me.st === 'under' && me.sp > 2 && !me.dig) { tm.pat = (tm.pat || 0) - dt * me.sp; if (tm.pat <= 0) { tm.pat = 1.2; A.sfx('patc', {}); } } if (me.st === 'climb' && me.sp > .5) every('grip', .34, () => A.sfx('grip', { x: me.x, y: me.y, z: me.z, v: .6 })); if (me.work === 'dig') every('dig', .2, () => A.sfx('scoop', { x: me.x, y: me.y, z: me.z })); else if (me.work) every('work', .4, () => A.sfx('squirm', { x: me.x, y: me.y, z: me.z, v: .6 })); }
+    if (S.mode === 'play' || S.mode === 'intro') { s.brains.forEach((b, i) => { const at = { x: b.x, y: 6, z: b.z }; if (b.st === 'sleep') every('sn' + i, 4.7, () => A.sfx('snore', { x: b.x, y: 4, z: b.z })); else if (b.an === 'phone') every('ph' + i, 2.7, () => A.sfx('voTalk', at)); else if (b.an === 'curl' || b.an === 'pushup') every('cu' + i, 2, () => A.sfx('voHmm', at)); else if (b.an === 'sniff') every('sf' + i, 1.1, () => A.sfx('pant', { ...at, r: 1.7, v: .7 })); else if (b.an === 'stun') every('st' + i, 1.3, () => A.sfx('voHuh', { ...at, r: .8 })); });
+      if (!under && x > 0 && x < 34 && z > 26 && z < 37) every('tk', .72, () => { tm.tt = !tm.tt; A.sfx(tm.tt ? 'tick' : 'tock', { x: 2.3, y: 6, z: 31 }); }); if (x < -.6 || under) every('dr', 5, () => A.sfx('drip', { v: .7 })); if (x > 93) every('bd', 4, () => A.sfx('bird', { v: .8 })); }
+    if (N.dj?.g) { discoT -= dt; const dx = 36.7 - L.x, dz = 40 - L.z, D = hyp(dx, dz); N.dj.g.gain.value = damp(N.dj.g.gain.value, discoT > 0 ? .85 / (1 + (D / 22) ** 2) : 0, 5, dt); if (N.dj.p.pan) N.dj.p.pan.value = clamp((dx * L.c - dz * L.s) / (D || 1) * .7, -1, 1); if (discoT < -1) A.disco(false); }
+    const d = N.dj && discoT > 0 ? .3 : 1; if (d !== duck) { duck = d; N.mus.gain.setTargetAtTime(volM * .8 * d, ctx.currentTime, .25); }
+  },
+  pause(b) { if (!ctx) return; onSuspend = b; if (b) setTimeout(() => { if (onSuspend) N.mus.gain.setTargetAtTime(volM * .25, ctx.currentTime, .1); }, 0); else N.mus.gain.setTargetAtTime(volM * .8 * duck, ctx.currentTime, .1); onSuspend = false; },
+  hide(h) { if (!ctx) return; if (h) ctx.suspend(); else ctx.resume(); },
+  get stat() { return { ctx: ctx?.state, off, buf: buf?.duration, want, live: live.size, sounds: T ? Object.keys(T).length : 0 }; },
+};
