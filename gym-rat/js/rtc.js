@@ -5,7 +5,7 @@
 // 어디든 한 사람이 가운데 서서 모두의 소식을 나눠 주고, 그 사람이 나가면 먼저 온 사람이 이어받는다.
 import { Peer } from './lib/peer.js';
 
-const PRE = 'gymrat-heist-', SLOT = [1, 2, 3, 4], now = () => performance.now() / 1000, sleep = s => new Promise(ok => setTimeout(ok, s * 1000)), fail = k => Object.assign(new Error(k), { k }), opt = () => ({ debug: 0, ...(window.__peer || {}) }), hid = (c, g) => PRE + c + (g > 1 ? '-' + g : ''), rid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0'), AK = /^[a-z0-9]{8}$/;
+const PRE = 'gymrat-heist-', SLOT = [1, 2, 3, 4], now = () => performance.now() / 1000, sleep = s => new Promise(ok => setTimeout(ok, s * 1000)), fail = k => Object.assign(new Error(k), { k }), ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], opt = () => ({ debug: 0, config: { iceServers: ICE }, ...(window.__peer || {}) }), hid = (c, g) => PRE + c + (g > 1 ? '-' + g : ''), rid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0'), AK = /^[a-z0-9]{8}$/;
 // 연결 서버에 이름을 올린다
 const reg = id => new Promise((ok, no) => { let done = 0; const p = id ? new Peer(id, opt()) : new Peer(opt()), end = e => { if (done) return; done = 1; clearTimeout(T); if (e) { p.destroy(); no(e); } else ok(p); }, T = setTimeout(() => end(fail('net')), 12000); p.on('open', () => end()); p.on('error', e => end(fail(e.type === 'unavailable-id' ? 'taken' : 'net'))); p.on('disconnected', () => { if (done && !p.destroyed) setTimeout(() => { if (!p.destroyed && p.disconnected) try { p.reconnect(); } catch { /* 다음에 다시 */ } }, 1500); }); });
 const send = (c, m) => { if (c?.open && !(c.dataChannel?.bufferedAmount > 9e4)) try { c.send(m); } catch { /* 끊기는 중 */ } };
@@ -79,8 +79,11 @@ class Room {
   // 열두 명이 찼으면 옆 아지트로
   next() { this.k = ((this.k || 0) + 1) % 6; this.code = this.base + (this.k ? 'x' + this.k : ''); }
   // 둘로 갈라져 모이지 않았나 둘러본다: 더 오래된 아지트 쪽으로 합친다
+  // 누가 있는데도 끝내 안 이어지면(막힌 인터넷) wall을 세워 알려 준다
   look() {
-    const P = this.peer, L = SLOT.filter(s => s !== this.gen).map(s => { const c = P.connect(hid(this.code, s), { serialization: 'json', reliable: false, metadata: { i: this.id, q: 1 } }); c?.on('data', m => { if (!m?.q || !this.hub || this.mig || this.peer !== P || m.full) return; const d = m.age - (now() - this.since); if (d > .5 || Math.abs(d) <= .5 && s < this.gen) this.move(s); }); return c; }); setTimeout(() => { for (const c of L) try { c?.close(); } catch { /* 이미 닫힘 */ } }, 7000);
+    const P = this.peer, S = new Map(), no = e => { if (e.type === 'peer-unavailable') for (const k of S.keys()) if (String(e.message).endsWith(k)) S.set(k, 0); }; P.on('error', no);
+    const L = SLOT.filter(s => s !== this.gen).map(s => { const k = hid(this.code, s), c = P.connect(k, { serialization: 'json', reliable: false, metadata: { i: this.id, q: 1 } }); S.set(k, 1); c?.on('open', () => S.set(k, 0)); c?.on('data', m => { if (!m?.q || !this.hub || this.mig || this.peer !== P || m.full) return; const d = m.age - (now() - this.since); if (d > .5 || Math.abs(d) <= .5 && s < this.gen) this.move(s); }); return c; }); setTimeout(() => { for (const c of L) try { c?.close(); } catch { /* 이미 닫힘 */ } }, 11000);
+    setTimeout(() => { P.off('error', no); if (!this.live || this.peer !== P || !this.hub) return; const w = !this.C.size && !P.disconnected && [...S.values()].some(v => v); this.walls = w ? (this.walls || 0) + 1 : 0; this.wall = this.walls > 1; if (w) this.lookAt = Math.min(this.lookAt, now() + 6); this.fire(); }, 13000);
   }
   async move(s) { if (this.mig || !this.hub) return; this.mig = 1; for (const c of this.C.values()) send(c, { mv: s }); const p = this.peer; this.peer = null; this.hub = false; this.C.clear(); setTimeout(() => p.destroy(), 400); try { await this.dial([s], 8000); } catch { await this.find(); } this.mig = 0; }
   async hop(s) { if (this.mig || !SLOT.includes(s)) return; this.mig = 1; const c = this.up; this.up = null; try { c?.close(); } catch { /* 이미 닫힘 */ } try { await sleep(.3); await this.dial([s], 8000); } catch { await this.find(); } this.mig = 0; }
