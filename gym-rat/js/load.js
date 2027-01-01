@@ -9,7 +9,7 @@ export function progress(fn) { onProg = fn; }
 const tick = (u, v) => { prog.set(u, v); if (!onProg) return; let a = 0, b = 0; for (const k in KB) { b += KB[k]; a += KB[k] * (prog.get(k) || 0); } onProg(a / b); };
 
 // 맵마다 따로 받는 파일들. 크기(KB)는 진행 막대용
-const MAPKB = { 'data/house.json': 3446, 'data/house_b.json': 2421, 'img/decals_b.webp': 629, 'img/garden_d.webp': 114, 'img/garden_e.webp': 105, 'img/garden_n.webp': 62, 'img/light.webp': 683, 'img/light_b.webp': 433, 'img/light_n.webp': 571, 'img/probe.png': 85, 'img/probe_b.png': 86, 'img/probe_n.png': 79, 'img/ta_b.webp': 1313 };
+const MAPKB = { 'data/house.json': 3446, 'data/house_b.json': 2994, 'img/decals_b.webp': 629, 'img/garden_d.webp': 114, 'img/garden_e.webp': 105, 'img/garden_n.webp': 62, 'img/light.webp': 683, 'img/light_b.webp': 448, 'img/light_n.webp': 571, 'img/probe.png': 85, 'img/probe_b.png': 83, 'img/probe_n.png': 79, 'img/ta_b.webp': 1313 };
 export const files = F => Object.values(F).filter(u => typeof u === 'string' && u.includes('/'));
 // 처음 받을 맵이 바뀌면 진행 막대도 그 맵 것으로 센다
 export function expect(a, b) { for (const u of files(a)) delete KB[u]; for (const u of files(b)) KB[u] = MAPKB[u] || 300; }

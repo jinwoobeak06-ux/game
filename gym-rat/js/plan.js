@@ -2,7 +2,7 @@
 export const MAPS = [
   { k: 'n', n: '45평 집', s: '밤', h: 'a', bg: '#0d1638', night: 1, f: { data: 'data/house.json', light: 'img/light_n.webp', probe: 'img/probe_n.png', sky: 'img/garden_n.webp', off: 'LVKB', yard: .16 } },
   { k: 'a', n: '45평 집', s: '낮', h: 'a', bg: '#5cacf0', f: { data: 'data/house.json', light: 'img/light.webp', probe: 'img/probe.png', sky: 'img/garden_d.webp' } },
-  { k: 'b', n: '시골 본가', s: '노을', h: 'b', bg: '#463e80', eve: 1, f: { data: 'data/house_b.json', light: 'img/light_b.webp', probe: 'img/probe_b.png', decals: 'img/decals_b.webp', ta: 'img/ta_b.webp', gA: { 1: [.060, .62, 1.6, .8], 2: [.060, .60, 1.4, .9], 4: [.024, .24, 4.0, .8] }, sky: 'img/garden_e.webp', yard: .26 } },
+  { k: 'b', n: '시골 본가', s: '노을', h: 'b', bg: '#463e80', eve: 1, f: { data: 'data/house_b.json', light: 'img/light_b.webp', probe: 'img/probe_b.png', decals: 'img/decals_b.webp', ta: 'img/ta_b.webp', gA: { 1: [.060, .62, 1.6, .8], 2: [.060, .60, 1.4, .9], 4: [.024, .24, 4.0, .8] }, sky: 'img/garden_e.webp', pan: -.14, yard: .26 } },
 ];
 // 집 도면에서 게임이 쓰는 자리들. x 서→동, z 북→남. 집을 고치면 여기만 맞추면 된다
 const PLAN = {
@@ -38,7 +38,7 @@ const PLAN = {
     COLOR: { L: '#e9bd86', K: '#e6ddd0', H: '#d99a62', T: '#a9d8d2', B: '#c9b9e2', G: '#a7adb8', U: '#d6d0c2' },
     DAYROOM: 'LKTBGU', HZ: 31.5, CLOCK: [2.3, 6, 31], HALL: [-1, 26, 34, 37], REC: [36.7, 40], PERCH: [70, 27.5, 20, 8],
     BACK: 'BUTKGL',
-    END: { ball: [43, 62], face: [47, 48.5], b: [62.6, 46.9, -1.42], b2: [57, 42.5], say: [62.6, 51.4], f: [62, 0, 49], cam: [[47, 2.6, 48.4], [62, 3.8, 54.6], [46.4, 3, 48.4], [62, 1.9, 49.2]] },
+    END: { ball: [43, 62], face: [47, 48.5], b: [62.6, 46.9, -1.42], b2: [57, 42.5], say: [62.6, 51.4], f: [62, 0, 49], cam: [[47, 2.6, 48.4], [62, 3.8, 54.6], [46.4, 3, 48.4], [62, 1.9, 49.2]], up: [2.4, 48] },
     TITLE: { z: 31.6, from: 86, to: 30 },
     FX: { '냉장고 꼭대기': { x: 30.15, z: 2.7 }, '러닝머신 계기판': { x: 42.45, z: 39.85 }, '세탁기 안': { x: 90.0 } },
     PTS: [[16, 44.5, 'L', 'dance'], [27.5, 41.5, 'L', 'look'], [30, 56, 'L', 'flex'], [6, 57.5, 'L', 'sniff'], [6, 9, 'K', 'look'], [23, 9.5, 'K', 'sniff'], [23, 20.5, 'K', 'drink'], [6, 31.5, 'H', 'look'], [36, 31.5, 'H', 'phone'], [58, 31.5, 'H', 'curl'], [84, 31.8, 'H', 'look'], [47, 9.5, 'T', 'flex'], [44, 19.5, 'T', 'sniff'], [62, 12, 'B', 'pushup'], [64, 20, 'B', 'flex'], [80, 19.5, 'B', 'look'], [54.5, 43, 'G', 'curl'], [63, 41.5, 'G', 'flex'], [48, 52.5, 'G', 'pushup'], [61, 58, 'G', 'curl'], [79, 40.5, 'U', 'sniff'], [73.5, 47.5, 'U', 'look'], [86, 53.5, 'U', 'sniff']],
