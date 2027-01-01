@@ -31,10 +31,10 @@ export class UI {
     for (let i = this.tx.length - 1; i >= 0; i--) { const t = this.tx[i]; t.t -= dt; if (t.t <= 0) { t.e.remove(); this.tx.splice(i, 1); continue; } const q = v.proj(t.x, t.y, t.z); t.e.style.opacity = q.back ? 0 : 1; t.e.style.transform = `translate(${clamp(q.x, 60, W - 60) | 0}px,${clamp(q.y, 120, H - 120) | 0}px)`; }
   }
   // 월드 표시. list: [key, 종류, x,y,z, 글, 그림]
-  marks(list) {
+  marks(list, top = 175) {
     const v = this.v, W = v.W, H = v.H, keep = new Set(); for (const [k, c, x, y, z, t, ic] of list) {
-      keep.add(k); let m = this.mk.get(k); if (!m) { const e = el('div', 'mk ' + c, `<div><span></span><b><i></i></b></div>`); this.L.append(e); m = { e, s: e.querySelector('span'), i: e.querySelector('i'), c }; this.mk.set(k, m); } if (m.c !== c) { m.e.className = 'mk ' + c; m.c = c; } if (m.ic !== ic) { m.ic = ic; m.i.innerHTML = ic; } if (m.t !== t) { m.t = t; m.s.textContent = t; }
-      const q = v.proj(x, y, z); let X = q.x, Y = q.y; if (q.back) { X = W - X; Y = H; } const px = 30, top = 175, bot = H - 60; const out = q.back || X < px || X > W - px || Y < top || Y > bot; if (out) { const dx = X - W / 2, dy = Y - H / 2, s = Math.min((W / 2 - px) / Math.abs(dx || 1), (dy < 0 ? H / 2 - top : bot - H / 2) / Math.abs(dy || 1)); X = W / 2 + dx * s; Y = H / 2 + dy * s; } m.e.style.opacity = out ? .8 : 1; m.e.style.transform = `translate(${X | 0}px,${Y | 0}px)`;
+      keep.add(k); let m = this.mk.get(k); if (!m) { const e = el('div', 'mk ' + c, `<div><span></span><b><i></i></b></div>`); this.L.append(e); m = { e, s: e.querySelector('span'), i: e.querySelector('i'), c }; this.mk.set(k, m); } if (m.c !== c) { m.e.className = 'mk ' + c; m.c = c; m.out = null; } if (m.ic !== ic) { m.ic = ic; m.i.innerHTML = ic; } if (m.t !== t) { m.t = t; m.s.textContent = t; m.hw = c === 'pal lb' ? m.s.offsetWidth / 2 + 5 : 0; }
+      const q = v.proj(x, y, z); let X = q.x, Y = q.y; if (q.back) { X = W - X; Y = H; } const px = 30, bot = H - 60; const out = q.back || X < px || X > W - px || Y < top || Y > bot; if (out) { const dx = X - W / 2, dy = Y - H / 2, s = Math.min((W / 2 - px) / Math.abs(dx || 1), (dy < 0 ? H / 2 - top : bot - H / 2) / Math.abs(dy || 1)); X = W / 2 + dx * s; Y = H / 2 + dy * s; } if (m.hw) X = clamp(X, m.hw, W - m.hw); if (m.out !== out) { m.out = out; m.e.classList.toggle('off', out); } m.e.style.opacity = out ? .8 : 1; m.e.style.transform = `translate(${X | 0}px,${Y | 0}px)`;
     } for (const [k, m] of this.mk) if (!keep.has(k)) { m.e.remove(); this.mk.delete(k); }
   }
   // 남은 시간, 봉투, 의뢰, 겨눈 물건
