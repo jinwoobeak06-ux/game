@@ -35,7 +35,7 @@ export class Hide {
       const C = (R, y1) => add({ k: 'c', x, z, r: R, y0: -1, y1, x0: x - R, x1: x + R, z0: z - R, z1: z + R }), B = (x0, z0, x1, z1, y1) => add({ k: 'b', x0: x + x0 * q, y0: -1, z0: z + z0 * q, x1: x + x1 * q, y1, z1: z + z1 * q });
       for (let k = n; k > 0; k--) { const y = top * k / n, e = n - k; C(1.80 * q + e * .22, y); for (const f of [-1.45, 0, 1.45]) B(f - .55 - e * .1, k === n ? 1.1 : 2.6, f + .55 + e * .1, 4.25 - (k - 1) * .32, y); B(-3.5 - e * .25, -.1 - e * .22, -1.4, 1.5 + e * .22, y + .03); }
       B(-1.2, -4.5, 1.2, -1.5, top + .62 * q); return { i, need: i + 1, x, z, s: q, top, yh, hd, col, st: 'open', t: 0, L: [], n: 0, dy: 0 }; });
-    this.keep(); this.shelf(); this.pile(); this.ball0(); w.capture(s, [...this.H.map(h => h.hd.root), this.kp.root]); this.kp.u.uEnv.value = w.rooms.X.u.tE.value; v.world.use();
+    this.ground(); this.keep(); this.shelf(); this.pile(); this.ball0(); w.capture(s, [...this.H.flatMap(h => [h.hd.root, h.sh]), this.kp.root]); this.kp.u.uEnv.value = w.rooms.X.u.tE.value; v.world.use();
     $('lback').onclick = () => { A.sfx('click', {}); this.g.title(); }; $('lset').onclick = () => { A.sfx('click', {}); this.menu(); }; $('linv').onclick = () => { A.sfx('click', {}); this.invite(); }; this.wire();
   }
   // 친구랑 이어지기
@@ -57,6 +57,15 @@ export class Hide {
   keep() {
     const k = this.kc = { x: 3.4, y: .22, z: 17.1, yaw: Math.PI / 2 }, a = this.kp = new CrocA(this.ck), ph = this.ph; a.u.uEnvK.value = 1; this.s.add(a.root); this.hi = this.near = 0; this.ht = 9; this.kl = V();
     const B = (x0, y0, z0, x1, y1, z1) => ph.add({ k: 'b', x0, y0, z0, x1, y1, z1, tag: 'croc' }); ph.add({ k: 'c', x: k.x + .25, z: k.z, r: .98, y0: 0, y1: 3.9, x0: k.x - .73, x1: k.x + 1.23, z0: k.z - .98, z1: k.z + .98, tag: 'croc' }); for (const f of [-1, 1]) B(4.75, 1.3, k.z + f * 1.49 - .40, 5.95, 1.66, k.z + f * 1.49 + .40); B(1.6, 0, 13.7, 2.9, .95, 16.6);
+  }
+  // 손이 바닥에 닿은 자리의 부드러운 그늘. 편 손의 점들이 바닥에서 얼마나 떠 있는지로 한 장을 만들어 네 손이 같이 쓴다
+  ground() {
+    const N = 128, W = 13, a = new Float32Array(N * N), h = this.H[1], p = V(), q = h.s, cell = (x, z) => [Math.floor(((x - h.x) / q / W + .5) * N), Math.floor(((z - h.z) / q / W + .5) * N)]; h.hd.tick(0); h.hd.root.updateMatrixWorld(true);
+    h.hd.root.traverse(m => { if (!m.isSkinnedMesh) return; m.skeleton.update(); const n = m.geometry.attributes.position.count; for (let i = 0; i < n; i++) { m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld); const [c, r] = cell(p.x, p.z); if (c < 2 || r < 2 || c > N - 3 || r > N - 3) continue; const k = Math.exp(-Math.max(0, p.y) / q / .55); for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const o = (r + y) * N + c + x; if (k > a[o]) a[o] = k; } } });
+    for (let t = 0; t < 10; t++) for (const d of [1, N]) { const o = a.slice(); for (let i = d; i < N * N - d; i++) a[i] = (o[i - d] + o[i] * 2 + o[i + d]) / 4; }
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d'); cv.width = cv.height = N; const I = cx.createImageData(N, N), b = I.data; for (let i = 0; i < N * N; i++) { const y = i / N | 0, x = i % N, f = Math.min(1, Math.min(x, y, N - 1 - x, N - 1 - y) / 8); b[i * 4] = 20; b[i * 4 + 1] = 8; b[i * 4 + 2] = 6; b[i * 4 + 3] = 255 * Math.min(1, a[i] * 1.35) * f; }
+    cx.putImageData(I, 0, 0); const t = new T.CanvasTexture(cv); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter;
+    for (const h of this.H) { const g = new T.PlaneGeometry(W * h.s, W * h.s); g.rotateX(Math.PI / 2); h.sh = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); h.sh.position.set(h.x, .018, h.z); h.sh.renderOrder = -1; this.s.add(h.sh); }
   }
   // 사장님 말. 얼굴은 무서워도 말은 다정하다
   talk(L, { act, t = 2.8, snd = 'voHuh', r = .74 } = {}) { const a = this.kp, x = Array.isArray(L) ? L.filter(q => q !== this.kw) : [L], w = this.kw = x[Math.floor(Math.random() * x.length)], k = this.kc, h = V(); if (act) a.act(act); a.say(Math.min(1.5, .5 + w.length * .06)); this.g.ui.bubble('kp', w, () => { a.n.head.getWorldPosition(h); const S = this.g.shop; if (S.on && S.ph === 'browse') return [h.x - .2, h.y - 1.55, k.z + .1]; return this.v.cam.aspect > 1 ? [h.x + .4, h.y + 1.0, h.z - 2.1] : [h.x + .5, h.y + 1.95, h.z]; }, { t }); A.sfx(snd, { x: k.x + 1.5, y: 3, z: k.z, r, v: .9 }); }
@@ -101,7 +110,7 @@ export class Hide {
 
   // ── 큰손
   hand(h, dt) {
-    const hd = h.hd, G = this.g; h.t += dt; hd.tick(dt); const L = []; if (h.st === 'open' || h.st === 'ready') { for (const c of this.C.values()) { const on = this.onHand(c) === h; if (on) { L.push(c); if (c.on !== h.i) { c.on = h.i; if (!c.mine) h.hd.press = .4; A.syn('tick', { x: h.x, y: 1, z: h.z, r: .8 + L.length * .2 }); } } else if (c.on === h.i) c.on = -1; } h.n = L.length; }
+    const hd = h.hd, G = this.g; h.t += dt; hd.tick(dt); { const o = h.sh.material.opacity = hd.root.visible ? .9 * Math.min(1, hd.k) * Math.max(0, 1 - Math.abs(hd.y) / 1.1) * (1 - .6 * (hd.c[0] + hd.c[1] + hd.c[2]) / 3) : 0; h.sh.visible = o > .02; } const L = []; if (h.st === 'open' || h.st === 'ready') { for (const c of this.C.values()) { const on = this.onHand(c) === h; if (on) { L.push(c); if (c.on !== h.i) { c.on = h.i; if (!c.mine) h.hd.press = .4; A.syn('tick', { x: h.x, y: 1, z: h.z, r: .8 + L.length * .2 }); } } else if (c.on === h.i) c.on = -1; } h.n = L.length; }
     if (h.st === 'open') { h.beep = 0; const near = this.me && hyp(this.me.x - h.x, this.me.z - h.z); hd.gt = L.length ? .25 : 0; if (L.length) { hd.curl(.06 + .05 * L.length); } else if (near < 11 && (this.t * .37 + h.i * .29) % 1 < .16) { const q = (this.t * .37 + h.i * .29) % 1 / .16, w = Math.abs(Math.sin(q * 6.283)) * .42; hd.curl(0, [w, w * .9, w * .8, w * .3]); } else hd.curl(0); if (L.length >= h.need && this.can(h, L)) { h.st = 'ready'; h.t = 0; h.L = L.slice(0, h.need); } }
     else if (h.st === 'ready') { hd.gt = .5 + .5 * Math.sin(h.t * 18); hd.shake = .25; const w = .10 + .10 * Math.abs(Math.sin(h.t * 13)); hd.curl(0, [w, w, w, w]); if (!h.beep) { h.beep = 1; A.syn('drumroll', { v: .7 }); if (this.me.on === h.i) G.ui.say('꽉 잡아!', 'y'); } if (L.length < h.need || !this.can(h, L)) { h.st = 'open'; h.beep = 0; hd.gt = 0; } else if (h.t > .95) this.set(h, L.slice(0, h.need)); }
     else if (h.st === 'grab') {
