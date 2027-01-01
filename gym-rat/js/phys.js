@@ -51,10 +51,12 @@ export class Phys {
   }
 }
 
-const RUN = 6.1, WALK = 2.5, CARRY = 3.9, G = 27;
+const RUN = 7.0, WALK = 2.5, G = 27;
+// 봉투가 무거울수록 느려진다
+export const slow = w => Math.max(.55, 1 / (1 + .020 * w));
 // 고양이 한 마리의 움직임. in: {x,z(바라는 방향, 길이 0..1), jump, held, dash}
 export class Mover {
-  constructor(ph) { this.p = ph; this.x = -9; this.y = DEN; this.z = 48; this.vx = this.vy = this.vz = 0; this.r = .34; this.h = .92; this.yaw = 0; this.st = 'air'; this.cd = 0; this.coy = 0; this.buf = 0; this.ev = []; this.sp = 0; this.load = 0; this.help = 0; this.air = 0; this.stk = 0; }
+  constructor(ph) { this.p = ph; this.x = -9; this.y = DEN; this.z = 48; this.vx = this.vy = this.vz = 0; this.r = .34; this.h = .92; this.yaw = 0; this.st = 'air'; this.cd = 0; this.coy = 0; this.buf = 0; this.ev = []; this.sp = 0; this.wt = 0; this.armed = 0; this.air = 0; this.stk = 0; }
   put(x, y, z, yaw = 0) { this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.vx = this.vy = this.vz = 0; this.st = 'air'; this.man = null; this.cl = null; }
   say(k, a, b) { this.ev.push([k, a, b]); }
   step(dt, I) { this.p.mv = 1; try { this.go(dt, I); } finally { this.p.mv = 0; } }
@@ -66,12 +68,12 @@ export class Mover {
     if (wet) { if (this.st !== 'swim') { this.say('splash', Math.abs(this.vy)); this.st = 'swim'; } this.y = damp(this.y, wat.y - .62, 9, dt); this.vy = 0; this.vx = damp(this.vx, dirx * m * 2.6, 5, dt); this.vz = damp(this.vz, dirz * m * 2.6, 5, dt); this.dj = 1; if (this.buf) { this.buf = 0; this.vy = 9.2; this.y = wat.y - .14; this.st = 'air'; this.say('jump'); } }
     else {
       if (this.st === 'swim') { this.st = 'air'; if (this.vy < 1) this.vy = 1; }
-      const gr = this.st === 'ground', top = this.load ? CARRY * (1 + this.help * .42) : RUN, want = m < .55 ? Math.min(WALK, m * 5) : lerp(WALK + 1, top, (m - .55) / .45);
-      if (I.dash && this.cd <= 0 && !this.load && this.dsh <= 0 && this.stk <= 0) { const a = m > .05 ? this.face : this.yaw; this.dsh = .27; this.cd = 1.45; this.dx = Math.sin(a); this.dz = Math.cos(a); this.yaw = a; this.say('dash'); }
-      if (this.dsh > 0) { this.dsh -= dt; const v = 12.5; this.vx = this.dx * v; this.vz = this.dz * v; if (this.vy < 0) this.vy *= .4; }
-      else { const k = gr ? 13 : 4.2; this.vx = damp(this.vx, dirx * want * (m > 0 ? 1 : 0), k, dt); this.vz = damp(this.vz, dirz * want * (m > 0 ? 1 : 0), k, dt); }
-      if (this.buf && (gr || this.coy > 0)) { this.buf = 0; this.coy = 0; this.vy = this.load ? 7.7 : 9.7; this.st = 'air'; this.air = 0; this.say('jump'); }
-      else if (I.jump && !gr && this.dj && !this.nodj) { this.dj = 0; this.buf = 0; this.vy = this.load ? 6.6 : 9.3; this.air = 0; this.flip = .46; if (m > .3) { this.vx += (dirx * want - this.vx) * .7; this.vz += (dirz * want - this.vz) * .7; this.yaw = turn(this.yaw, this.face, .7); } this.say('djump'); }
+      const gr = this.st === 'ground', sl = slow(this.wt), top = RUN * sl * (this.armed ? .62 : 1), want = m < .55 ? Math.min(WALK, m * 5) : lerp(WALK + 1, top, (m - .55) / .45);
+      if (I.dash && this.cd <= 0 && !this.armed && this.dsh <= 0 && this.stk <= 0) { const a = m > .05 ? this.face : this.yaw; this.dsh = .27; this.cd = 1.45; this.dx = Math.sin(a); this.dz = Math.cos(a); this.yaw = a; this.say('dash'); }
+      if (this.dsh > 0) { this.dsh -= dt; const v = 12.8 * (.35 + .65 * sl); this.vx = this.dx * v; this.vz = this.dz * v; if (this.vy < 0) this.vy *= .4; }
+      else { const k = gr ? (p.wet && this.y < .3 && this.x > 0 ? 2.6 : 13) : 4.2; this.vx = damp(this.vx, dirx * want * (m > 0 ? 1 : 0), k, dt); this.vz = damp(this.vz, dirz * want * (m > 0 ? 1 : 0), k, dt); }
+      if (this.buf && (gr || this.coy > 0)) { this.buf = 0; this.coy = 0; this.vy = 9.7 * (.80 + .20 * sl); this.st = 'air'; this.air = 0; this.say('jump'); }
+      else if (I.jump && !gr && this.dj && !this.nodj) { this.dj = 0; this.buf = 0; this.vy = 9.3 * (.78 + .22 * sl); this.air = 0; this.flip = .46; if (m > .3) { this.vx += (dirx * want - this.vx) * .7; this.vz += (dirz * want - this.vz) * .7; this.yaw = turn(this.yaw, this.face, .7); } this.say('djump'); }
       if (gr) this.dj = 1; if (this.flip > 0) this.flip -= dt;
       if (!gr) { this.vy -= (this.vy > 0 && !I.held ? 44 : this.vy < 0 ? 33 : G) * dt; this.vy = Math.max(this.vy, -26); }
     }
@@ -80,15 +82,15 @@ export class Mover {
     if (hit) { const v = this.vx * hit.nx + this.vz * hit.nz, q = hit.o.pr, k = q && !q.fix ? 1 - .9 * q.k[5] : 1; if (v < 0) { this.vx -= v * hit.nx * k; this.vz -= v * hit.nz * k; } }
     if (m > .2) this.yaw = turn(this.yaw, this.face, 1 - Math.exp(-14 * dt));
     // 매달려 오르기
-    if (!this.load && m > .25 && this.st !== 'swim' && this.stk <= 0) { const c = p.climb(this.x + dirx * .12, this.y, this.z + dirz * .12, this.r + .06); if (c && (this.st === 'air' && this.nocl <= 0 || this.st === 'ground' && this.nocl <= 0 && this.into(c, dirx, dirz))) { this.grab(c, dirx, dirz); return; } }
+    if (!this.armed && m > .25 && this.st !== 'swim' && this.stk <= 0) { const c = p.climb(this.x + dirx * .12, this.y, this.z + dirz * .12, this.r + .06); if (c && (this.st === 'air' && this.nocl <= 0 || this.st === 'ground' && this.nocl <= 0 && this.into(c, dirx, dirz))) { this.grab(c, dirx, dirz); return; } }
     this.nocl = Math.max(0, (this.nocl || 0) - dt);
-    if (hit && m > .25 && !this.load && (this.st === 'air' || this.buf) && this.dsh <= 0) { const o = hit.o, t = p.top(o, this.x, this.z), ix = this.x - hit.nx * .55, iz = this.z - hit.nz * .55; if (dirx * hit.nx + dirz * hit.nz < -.25 && t > this.y + .25 && t < this.y + 1.18) { const g = p.floor(ix, iz, t, .16, .3); if (g < t + .35 && p.free(ix, iz, g, .2, .85)) { this.man = { t: 0, x0: this.x, y0: this.y, z0: this.z, x1: ix, y1: g, z1: iz }; this.vx = this.vy = this.vz = 0; this.say('mantle'); return; } } }
+    if (hit && m > .25 && !this.armed && (this.st === 'air' || this.buf) && this.dsh <= 0) { const o = hit.o, t = p.top(o, this.x, this.z), ix = this.x - hit.nx * .55, iz = this.z - hit.nz * .55; if (dirx * hit.nx + dirz * hit.nz < -.25 && t > this.y + .25 && t < this.y + 1.18) { const g = p.floor(ix, iz, t, .16, .3); if (g < t + .35 && p.free(ix, iz, g, .2, .85)) { this.man = { t: 0, x0: this.x, y0: this.y, z0: this.z, x1: ix, y1: g, z1: iz }; this.vx = this.vy = this.vz = 0; this.say('mantle'); return; } } }
     // 세로 이동
     if (this.st === 'swim') { this.sp = hyp(this.vx, this.vz); return; }
     const y0 = this.y, was = this.st === 'ground'; this.y += this.vy * dt; const g = p.floor(this.x, this.z, Math.max(y0, this.y), this.r * .62), on = p.on; this.onTag = on?.tag || ''; if (on?.pr?.s.ball) { this.vx += (this.x - on.pr.X) * 14 * dt; this.vz += (this.z - on.pr.Z) * 14 * dt; } this.belt = this.onTag === 'belt' && was ? p.beltv || 0 : 0;
     if (this.vy > 0) { const c = p.ceil(this.x, this.z, y0 + this.h - .15, this.r * .5); if (this.y + this.h > c) { this.y = c - this.h; this.vy = 0; } }
     if (this.y <= g || was && this.vy <= 0 && g > this.y - .34) {
-      if (!was) { const v = -this.vy; if (this.onTag === 'bounce' && v > 5.5 && !this.load) { this.vy = I.held ? Math.min(15.5, v * 1.04 + 1.5) : Math.min(9, v * .6); this.y = g; this.say('boing', v); this.air = 0; this.dj = 1; this.flip = 0; return; } this.say('land', v, this.onTag); }
+      if (!was) { const v = -this.vy; if (this.onTag === 'bounce' && v > 5.5) { this.vy = I.held ? Math.min(15.5, v * 1.04 + 1.5) : Math.min(9, v * .6); this.y = g; this.say('boing', v); this.air = 0; this.dj = 1; this.flip = 0; return; } this.say('land', v, this.onTag); }
       this.y = was ? damp(this.y, g, 26, dt) : g; if (Math.abs(this.y - g) < .01) this.y = g; this.vy = 0; this.st = 'ground'; this.coy = .1; this.air = 0; this.flip = 0;
     } else { if (was) this.vy = Math.min(this.vy, 0); this.st = 'air'; this.coy = Math.max(0, this.coy - dt); this.air += dt; }
     this.sp = hyp(this.vx, this.vz);
@@ -97,7 +99,7 @@ export class Mover {
   grab(c, dx, dz) { this.cl = c; this.vx = this.vy = this.vz = 0; const w = c.x1 - c.x0, d = c.z1 - c.z0; let nx = 0, nz = 0; const lx = (this.x - (c.x0 + c.x1) / 2) / (w / 2 + .3), lz = (this.z - (c.z0 + c.z1) / 2) / (d / 2 + .3); if (Math.abs(lx) > Math.abs(lz)) nx = Math.sign(lx) || -Math.sign(dx) || 1; else nz = Math.sign(lz) || -Math.sign(dz) || 1; this.cn = { x: nx, z: nz }; this.st = 'climb'; this.y = Math.max(this.y, c.y0 - .55); this.say('grip'); this.air = 0; this.dj = 1; this.flip = 0; }
   climbing(dt, I, m, dx, dz) {
     const c = this.cl, n = this.cn, p = this.p, tx = n.x ? (n.x > 0 ? c.x1 : c.x0) + n.x * .10 : clamp(this.x, c.x0 + .2, Math.max(c.x0 + .2, c.x1 - .2)), tz = n.z ? (n.z > 0 ? c.z1 : c.z0) + n.z * .10 : clamp(this.z, c.z0 + .2, Math.max(c.z0 + .2, c.z1 - .2)); this.x = damp(this.x, tx, 16, dt); this.z = damp(this.z, tz, 16, dt); this.yaw = turn(this.yaw, Math.atan2(-n.x, -n.z), 1 - Math.exp(-16 * dt));
-    const up = -(dx * n.x + dz * n.z) * m, side = m * (n.x ? dz : dx); this.y += (Math.abs(up) > .2 ? up : 0) * 3.7 * dt; if (n.x) this.z += side * 2 * dt; else this.x += side * 2 * dt; this.sp = m * 3; this.vy = 0;
+    const up = -(dx * n.x + dz * n.z) * m, side = m * (n.x ? dz : dx); this.y += (Math.abs(up) > .2 ? up : 0) * 3.7 * (.45 + .55 * slow(this.wt)) * dt; if (n.x) this.z += side * 2 * dt; else this.x += side * 2 * dt; this.sp = m * 3; this.vy = 0;
     if (this.buf) { this.buf = 0; this.cl = null; this.st = 'air'; this.nocl = .28; const s = up > -.3 ? 1 : 1; this.vy = 8.6; this.vx = (m > .2 ? dx : n.x) * 5 * s; this.vz = (m > .2 ? dz : n.z) * 5 * s; if (up > .3) { this.vx = n.x * 1.2; this.vz = n.z * 1.2; } this.say('jump'); return; }
     if (this.y > c.y1 - .30 && up > .1) {       // 꼭대기: 그 자리나 앞쪽 위로 올라선다
       for (const f of [.75, 1.15, 0]) { const x = this.x - n.x * f, z = this.z - n.z * f, g = p.floor(x, z, c.y1 + .6, .16, .1); if (g > c.y1 - 1.1 && p.free(x, z, g, .2, .85)) { this.man = { t: 0, x0: this.x, y0: this.y, z0: this.z, x1: x, y1: g, z1: z }; this.cl = null; this.say('mantle'); return; } } this.y = c.y1 - .30;

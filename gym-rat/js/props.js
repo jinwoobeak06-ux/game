@@ -24,7 +24,7 @@ function shape(geo, key, s, ball) {
 export class Props {
   constructor(view, ph, marks, fixed = []) {
     this.v = view; this.ph = ph; this.g = new T.Group(); view.s.add(this.g); this.C = []; this.h = {};
-    this.L = marks.map((m, i) => { const k = KIND[m.n], o = view.thing(k[0], k[1]), s = shape(view.geo[k[0]], k[0], k[1], m.n === 'ball'), p = { i, n: m.n, k, o, s, room: m.room, hr: m.room, home: [m.x, m.y, m.z, m.n === 'frame' ? (m.room === 'L' ? Math.PI : 0) : (i * 2.4) % TAU], q: [0, 0, 0, 1], m: new Array(9).fill(0), e: .22, mu: .45, roll: 1.4, ...OPT[m.n] }; p.box = { k: 'p', tag: 'prop', pr: p, y0: 0, y1: 0 }; this.g.add(o); this.reset1(p); return p; });
+    this.L = marks.map((m, i) => { const k = KIND[m.n], o = view.thing(k[0], k[1]), s = shape(view.geo[k[0]], k[0], k[1], m.n === 'ball'), p = { i, n: m.n, k, o, s, room: m.room, hr: m.room, home: [m.x, m.y, m.z, m.n === 'frame' ? (m.room === 'L' ? Math.PI / 2 : 0) : (i * 2.4) % TAU], q: [0, 0, 0, 1], m: new Array(9).fill(0), e: .22, mu: .45, roll: 1.4, ...OPT[m.n] }; p.box = { k: 'p', tag: 'prop', pr: p, y0: 0, y1: 0 }; this.g.add(o); this.reset1(p); return p; });
     // 아령·프라이팬처럼 꼼짝 않는 것들
     this.F = fixed.map(o => { const n = o.key, s = shape(o.geometry, n, o.scale.x), p = { n, o, s, fix: 1, q: [0, 0, 0, 1], m: new Array(9).fill(0), st: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, k: [n, 1, 0, '', 'metal', 0] }; p.box = { k: 'p', tag: 'prop', pr: p, y0: 0, y1: 0 }; this.place(p, o.position.x, o.position.y, o.position.z, o.rotation.y); return p; }); this.A = [...this.L, ...this.F]; ph.dyn = this;
   }

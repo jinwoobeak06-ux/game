@@ -1,7 +1,8 @@
 // 길찾기: 1칸 = 1단위. 쥐(큰 몸)와 컴퓨터 고양이(작은 몸)가 같이 쓴다
+import { HW, HD } from './plan.js';
 export class Nav {
   constructor(ph, r, lo, hi, cats = false) {
-    this.W = 92; this.H = 66; const n = this.W * this.H; this.b = new Uint8Array(n); this.c = new Float32Array(n); this.cats = cats;
+    this.W = HW; this.H = HD; const n = this.W * this.H; this.b = new Uint8Array(n); this.c = new Float32Array(n); this.cats = cats;
     for (let j = 0; j < this.H; j++) for (let i = 0; i < this.W; i++) { const x = i + .5, z = j + .5; let bad = false; for (const o of ph.near(x - r, z - r, x + r, z + r)) { if (o.tag === 'climb' || o.tag === 'cage' && cats) continue; if (cats && o.tag === 'mouseonly') continue; if (o.y1 > lo && o.y0 < hi && ph.over(o, x, z, r)) { bad = true; break; } } this.b[j * this.W + i] = bad ? 1 : 0; }
     for (let j = 0; j < this.H; j++) for (let i = 0; i < this.W; i++) { let k = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (this.bad(i + u, j + v)) k += 1 / (1 + u * u + v * v); this.c[j * this.W + i] = 1 + k * (cats ? .05 : .28); }
     this.gs = new Float32Array(n); this.fr = new Int32Array(n); this.st = new Int32Array(n); this.q = 0;

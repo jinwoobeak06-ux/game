@@ -1,5 +1,7 @@
 // 생선: 등뼈로 휘는 몸, 팔딱임, 고양이가 이고 가는 자세, 쥐가 꼬리를 잡고 가는 자세
 import * as T from './lib/three.js';
+import { texture, forget } from './load.js';
+import { PR, PROBE } from './world.js';
 import { clamp, damp, turn, hyp } from './phys.js';
 
 const N = 9, MID = 5, TAU = Math.PI * 2, H = Math.PI / 2, sm = x => x * x * (3 - 2 * x);
@@ -12,11 +14,36 @@ function trunk(g) {
   for (let i = 0; i < ix.count; i += 3) { const a = find(ix.getX(i)); up[find(ix.getX(i + 1))] = a; up[find(ix.getX(i + 2))] = find(a); } const bx = new Map(); for (let i = 0; i < n; i++) { const r = find(i), b = bx.get(r) || bx.set(r, [9, -9, 9, -9, 9, -9]).get(r), v = [p.getX(i), p.getY(i), p.getZ(i)]; for (let k = 0; k < 3; k++) { b[k * 2] = Math.min(b[k * 2], v[k]); b[k * 2 + 1] = Math.max(b[k * 2 + 1], v[k]); } }
   let best = -1, bv = -1; for (const [r, b] of bx) { const v = (b[1] - b[0] + .02) * (b[3] - b[2] + .02) * (b[5] - b[4] + .02); if (v > bv) { bv = v; best = r; } } return i => find(i) === best;
 }
-// 바닥 아래로 내려간 지느러미를 뒤로 접어 바닥에 눕힌다. uFl: 바닥 높이, 길이 쪽 휨, 폭 쪽 휨, 켜짐 / uFd: 머리 방향
-export function folds(m) {
-  const f = m.onBeforeCompile, k = m.customProgramCacheKey; m.fl = { uFl: { value: new T.Vector4(0, 0, 0, 0) }, uFd: { value: new T.Vector2(0, 1) } }; m.customProgramCacheKey = () => k() + '|fish';
-  m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, m.fl); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uFl; uniform vec2 uFd;').replace('#include <project_vertex>', ` if(uFl.w>.5){ vec4 wf=modelMatrix*vec4(transformed,1.); vec2 df=wf.xz-modelMatrix[3].xz, sf=vec2(uFd.y,-uFd.x); float a=dot(df,uFd), b=dot(df,sf), dn=uFl.x+uFl.y*a*a+uFl.z*b*b-wf.y; if(dn>0.){ wf.xz+=-uFd*dn*.95+sf*sign(b)*dn*.45; wf.y+=dn+.012; transformed=(inverse(modelMatrix)*wf).xyz; } }\n#include <project_vertex>`); };
-  return m;
+// 생선 한 마리의 그림 세 장: 색, 요철(+그늘), 광택·무지갯빛·비침. 그 판에 나오는 것만 받는다
+const FT = new Map();
+export const fishTex = k => { if (!FT.has(k)) FT.set(k, Promise.all([texture(`img/fish/${k}.webp`, { aniso: 8 }), texture(`img/fish/${k}_n.webp`, { srgb: false, aniso: 8 }), texture(`img/fish/${k}_m.webp`, { srgb: false, aniso: 4 })]).catch(e => { FT.delete(k); throw e; })); return FT.get(k); };
+// 이번 판에 안 쓰는 그림은 메모리에서 내린다
+export function fishKeep(L) { for (const [k, p] of FT) if (!L.includes(k)) { FT.delete(k); p.then(t => t.forEach(q => { q.dispose(); q.image?.close?.(); })).catch(() => {}); for (const e of ['', '_n', '_m']) forget(`timg/fish/${k}${e}.webp`); } }
+// 젖은 생선 살갗: 비늘 요철, 얇은 물막에 비친 방, 보는 쪽에 따라 도는 무지갯빛, 빛이 비치는 지느러미.
+// 바닥 아래로 내려간 지느러미는 뒤로 접어 바닥에 눕힌다. uFl: 바닥 높이, 길이 쪽 휨, 폭 쪽 휨, 켜짐 / uFd: 머리 방향 / uFs: 금빛, 젖음, 밝기
+export function fishSkin([map, tN, tM], { gold = 0, wet = 1 } = {}) {
+  const m = new T.MeshStandardMaterial({ map, roughness: .3, metalness: 0, side: T.DoubleSide }), black = fishSkin.k ||= new T.CubeTexture(); m.fl = { uFl: { value: new T.Vector4(0, 0, 0, 0) }, uFd: { value: new T.Vector2(0, 1) }, uFs: { value: new T.Vector3(gold, wet, 1 + gold * .22) }, uEnv: { value: black }, uEnvK: { value: 0 }, tN: { value: tN }, tM: { value: tM } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, PR, m.fl);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPr,vPb; varying float vNy; uniform vec4 uFl; uniform vec2 uFd;\n' + PROBE.replace('+cz;', '+cz*.22;'))
+      .replace('#include <project_vertex>', ` if(uFl.w>.5){ vec4 wf=modelMatrix*vec4(transformed,1.); vec2 df=wf.xz-modelMatrix[3].xz, sf=vec2(uFd.y,-uFd.x); float a=dot(df,uFd), b=dot(df,sf), dn=uFl.x+uFl.y*a*a+uFl.z*b*b-wf.y; if(dn>0.){ wf.xz+=-uFd*dn*.95+sf*sign(b)*dn*.45; wf.y+=dn+.012; transformed=(inverse(modelMatrix)*wf).xyz; } }\n#include <project_vertex>`)
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vec4 wq=modelMatrix*vec4(transformed,1.); vec3 wn=inverseTransformDirection(transformedNormal,viewMatrix); vNy=wn.y; vPr=probe(wq.xyz,wn); vPb=probe(wq.xyz,-wn); { float lq=dot(vPr+vPb,vec3(.16,.25,.09)),k=clamp(lq,.34*(1.-.70*uNt),wq.x>80.6?1.25:.60)/max(lq,.02); vPr*=k; vPb*=k; vPr=mix(vPr,vec3(dot(vPr,vec3(.32,.5,.18))),.42); vPb=mix(vPb,vec3(dot(vPb,vec3(.32,.5,.18))),.42); }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPr,vPb; varying float vNy; uniform samplerCube uEnv; uniform float uEnvK,uNt; uniform vec3 uFs; uniform sampler2D tN,tM; vec3 fN; vec4 fT; vec3 fM; float fG;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n fT=texture2D(tN,vMapUv); fM=texture2D(tM,vMapUv).rgb; fG=step(.90,fM.g)*step(.90,fM.b); fM.gb*=1.-fG; if(uFs.x>0.){ float q=dot(diffuseColor.rgb,vec3(.35,.5,.15)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.66,.15)*(.16+1.45*sqrt(q))*(.80+.30*q),uFs.x*(1.-fG)*step(.075,fM.r)); fM.b*=1.-uFs.x*.6; }')
+      .replace('#include <roughnessmap_fragment>', ' float roughnessFactor=clamp(fM.r*mix(1.35,1.,uFs.y),.04,1.);')
+      .replace('#include <metalnessmap_fragment>', ' float metalnessFactor=uFs.x*.55*step(.075,fM.r);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ fN=normal; { vec2 k=fT.rg*2.-1.004; vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vMapUv),s1=dFdy(vMapUv); vec3 a=cross(q1,normal),b=cross(normal,q0),Tn=a*s0.x+b*s1.x,Bn=a*s0.y+b*s1.y; float dt=dot(q0,a)<0.?-1.:1.,lt=dot(Tn,Tn),lb=dot(Bn,Bn); if(lt>0.&&lb>0.) normal=normalize(dt*(Tn*inversesqrt(lt)*k.x+Bn*inversesqrt(lb)*k.y)+normal*sqrt(max(.05,1.-dot(k,k)))); }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+ vec3 Vv=normalize(vViewPosition),Ns=normalize(normal*.42+fN*.58),Nw=inverseTransformDirection(normal,viewMatrix),Rw=inverseTransformDirection(reflect(-Vv,normal),viewMatrix),Rs=inverseTransformDirection(reflect(-Vv,Ns),viewMatrix); float nv=saturate(dot(normal,Vv)),ns=saturate(dot(Ns,Vv)),lk=clamp(dot(vPr,vec3(.32,.5,.18))*1.05,.04,1.7),occ=fT.b; vec3 al=material.diffuseContribution,rb=.5+.5*cos(6.2832*(nv*1.35+vec3(.10,.43,.77)));
+ bool fb=!gl_FrontFacing; vec3 pf=fb?vPb:vPr,pb=fb?vPr:vPb; float ny=fb?-vNy:vNy; reflectedLight.indirectDiffuse=al*(pf*(1.+clamp(Nw.y-ny,-1.,1.)*.55)*mix(.40,1.,occ)+pb*fM.b*.62); reflectedLight.directDiffuse*=lk; reflectedLight.directSpecular*=lk*(.35+.65*occ);
+ #if NUM_DIR_LIGHTS > 0
+ { vec3 L=directionalLights[0].direction,LC=directionalLights[0].color*lk*RECIPROCAL_PI; float nl=dot(normal,L); reflectedLight.indirectDiffuse+=LC*al*(max(0.,-nl)*fM.b*1.05+(max(0.,(nl+.4)/1.4)-max(0.,nl))*.35); vec3 Hw=normalize(L+Vv); reflectedLight.directSpecular+=LC*pow(saturate(dot(Ns,Hw)),420.)*7.*uFs.y*occ*occ; }
+ #endif
+ { vec3 e1=min(textureLod(uEnv,Rw,material.roughness*6.5).rgb,4.),e2=min(textureLod(uEnv,Rs,.8).rgb,7.); float f5=pow(1.-ns,5.); vec3 F0=mix(material.specularColorBlended,al,fM.g*.30); reflectedLight.indirectSpecular=(e1*(F0*1.15+fM.g*.34*mix(vec3(.75),rb,.65))+e2*(.040+.80*f5)*uFs.y*clamp(1.30-fM.r*2.4,0.,1.))*uEnvK*(1.-.86*uNt)*mix(.04,1.,occ*occ); reflectedLight.indirectDiffuse+=al*fM.g*rb*lk*.13; }`)
+      .replace('#include <opaque_fragment>', ' { float fr=pow(1.-ns,3.); outgoingLight+=vPr*fr*.16*(.35+1.1*diffuseColor.rgb)*occ; outgoingLight=mix(outgoingLight*uFs.z,diffuseColor.rgb*1.9,fG); }\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'fishskin'; return m;
 }
 // 모델 하나를 등뼈 아홉 마디에 붙인다 (머리는 +z, 꼬리는 -z)
 export function rig(g) {
@@ -28,7 +55,7 @@ export function rig(g) {
 
 export class Fish {
   constructor(view, geo, mat, kind, name) {
-    this.v = view; this.fl = mat.fl.uFl.value; this.fd = mat.fl.uFd.value; this.k = kind; this.n = name; this.f = geo.fish; this.c = { st: 1, roll: 1.4, ...KIND[kind] }; this.root = new T.Group(); this.piv = new T.Group(); this.root.add(this.piv); this.piv.rotation.order = 'YXZ'; const m = this.mesh = new T.SkinnedMesh(geo, mat), B = this.b = Array.from({ length: N }, () => new T.Bone()), { z0, D, cy, zc } = this.f; m.castShadow = m.receiveShadow = true; m.position.y = -cy; this.piv.add(m);
+    this.v = view; this.un = mat.fl; this.fl = mat.fl.uFl.value; this.fd = mat.fl.uFd.value; this.k = kind; this.n = name; this.f = geo.fish; this.c = { st: 1, roll: 1.4, ...KIND[kind] }; this.root = new T.Group(); this.piv = new T.Group(); this.root.add(this.piv); this.piv.rotation.order = 'YXZ'; const m = this.mesh = new T.SkinnedMesh(geo, mat), B = this.b = Array.from({ length: N }, () => new T.Bone()), { z0, D, cy, zc } = this.f; m.castShadow = m.receiveShadow = true; m.position.y = -cy; this.piv.add(m);
     B[MID].position.set(0, cy, zc); m.add(B[MID]); for (let i = MID + 1; i < N; i++) { B[i].position.z = z0 + i * D - (i === MID + 1 ? zc : z0 + (i - 1) * D); B[i - 1].add(B[i]); } for (let i = MID - 1; i >= 0; i--) { B[i].position.z = z0 + (i + 1) * D - (i === MID - 1 ? zc : z0 + (i + 2) * D); B[i + 1].add(B[i]); } m.updateMatrixWorld(true); m.bind(new T.Skeleton(B));
     this.halo = view.sprite('#ffc83a', 4.4, .4, view.haloU); view.s.add(this.halo); if (kind === 'angler') { this.lamp = view.sprite('#8ff4ff', 1.5, .8); this.lamp.position.set(0, this.f.tip[0], this.f.tip[1] - (z0 + (N - 1) * D)); B[N - 1].add(this.lamp); }
     this.yaw = null; this.roll = 0; this.pit = 0; this.lift = 0; this.droop = 0; this.curl = 0; this.wag = 0; this.ph = Math.random() * 6; this.u = 0; this.e = 1; this.rest = .3; this.side = 1; this.off = 1.25; this.sl = 0; this.low = 0; this.st = -1; this.hop = 0; this.tw = 1 + Math.random() * 3;

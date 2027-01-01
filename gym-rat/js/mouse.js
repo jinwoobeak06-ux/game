@@ -12,11 +12,11 @@ const PROP = ['prop_bell', 'prop_cup', 'prop_phone'];
 const V = (x, y, z) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), RAD = Math.PI / 180, X_ = V(1, 0, 0), Y_ = V(0, 1, 0), Z_ = V(0, 0, 1);
 
 // ── 재질: 집 빛 + 방 반사 + 살 속으로 비치는 빛
-function flesh(m, u, { rim = .3, sss = 0, env = 1, kind = '' } = {}) {
+export function flesh(m, u, { rim = .3, sss = 0, env = 1, kind = '' } = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, PR, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPr; varying float vNy;\n' + PROBE).replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vec4 wq=modelMatrix*vec4(transformed,1.); vec3 wn=inverseTransformDirection(transformedNormal,viewMatrix); vNy=wn.y; vPr=probe(wq.xyz,wn);');
-    const wb = kind === 'mouth' || kind === 'eye'; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPr; varying float vNy; uniform samplerCube uEnv; uniform float uEnvK,uRage;').replace('#include <map_fragment>', '{ float cd=length(vViewPosition); if(cd<3.4){ float th=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(cd<1.3+2.1*th) discard; } }\n#include <map_fragment>').replace('#include <color_fragment>', kind === 'part' ? 'diffuseColor.rgb*=vColor.rgb;' : '#include <color_fragment>')
+    const wb = kind === 'mouth' || kind === 'eye'; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPr; varying float vNy; uniform samplerCube uEnv; uniform float uEnvK,uRage,uNt;').replace('#include <map_fragment>', '{ float cd=length(vViewPosition); if(cd<3.4){ float th=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(cd<1.3+2.1*th) discard; } }\n#include <map_fragment>').replace('#include <color_fragment>', kind === 'part' ? 'diffuseColor.rgb*=vColor.rgb;' : '#include <color_fragment>')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (kind === 'part' ? '\n roughnessFactor=vColor.a<.25?.20:vColor.a<.75?.16:.55;' : '')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (kind === 'part' ? '\n metalnessFactor=vColor.a<.25?1.:0.;' : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  vec3 Vv=normalize(vViewPosition),Nw=inverseTransformDirection(normal,viewMatrix),Rw=inverseTransformDirection(reflect(-Vv,normal),viewMatrix); float nv=saturate(dot(normal,Vv)),lk=clamp(dot(vPr,vec3(.32,.5,.18))*1.05,.04,1.7),occ=1.,thin=0.;
@@ -28,8 +28,8 @@ function flesh(m, u, { rim = .3, sss = 0, env = 1, kind = '' } = {}) {
  #if NUM_DIR_LIGHTS > 0
  { vec3 L=directionalLights[0].direction,LC=directionalLights[0].color*lk*RECIPROCAL_PI; float nl=dot(normal,L); reflectedLight.indirectDiffuse+=LC*material.diffuseContribution*vec3(1.,.42,.30)*(max(0.,(nl+.45)/1.45)-max(0.,nl))*(${sss.toFixed(2)}+thin*.9); float bk=pow(saturate(dot(Vv,-normalize(L+normal*.30))),2.5)*thin; reflectedLight.indirectDiffuse+=LC*material.diffuseContribution*vec3(1.15,.36,.24)*bk*2.2; }
  #endif
- { vec3 ev=textureLod(uEnv,vec3(-Rw.x,Rw.yz),material.roughness*6.).rgb,F0=material.specularColorBlended; float f5=pow(1.-nv,5.); reflectedLight.indirectSpecular=min(ev,vec3(4.))*(F0+(max(vec3(1.-material.roughness),F0)-F0)*f5)*uEnvK*${env.toFixed(2)}*occ; }`)
-      .replace('#include <opaque_fragment>', `float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=vPr*fr*${rim.toFixed(2)}*occ*(.35+1.1*diffuseColor.rgb); outgoingLight+=vec3(1.,.10,.03)*uRage*(${kind === 'eye' ? '.55*diffuseColor.r' : kind === 'mouth' ? '.04' : '.05+.75*fr'});${kind === 'eye' ? ' { float h=dot(normal,normalize(Vv+vec3(-.42,.62,.20))); outgoingLight+=(smoothstep(.988,.994,h)+.35*smoothstep(.990,.995,dot(normal,normalize(Vv+vec3(.50,-.45,.20)))))*(.25+.75*lk); }' : ''}\n#include <opaque_fragment>`);
+ { vec3 ev=textureLod(uEnv,Rw,material.roughness*6.).rgb,F0=material.specularColorBlended; float f5=pow(1.-nv,5.); reflectedLight.indirectSpecular=min(ev,vec3(4.))*(F0+(max(vec3(1.-material.roughness),F0)-F0)*f5)*uEnvK*(1.-.86*uNt)*${env.toFixed(2)}*occ; }`)
+      .replace('#include <opaque_fragment>', `float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=vPr*fr*${rim.toFixed(2)}*occ*(.35+1.1*diffuseColor.rgb); outgoingLight+=diffuseColor.rgb*uNt*${kind === 'eye' ? '.75' : '0.'}; outgoingLight+=vec3(1.,.10,.03)*uRage*(${kind === 'eye' ? '.55*diffuseColor.r' : kind === 'mouth' ? '.04' : '.05+.75*fr'});${kind === 'eye' ? ' { float h=dot(normal,normalize(Vv+vec3(-.42,.62,.20))); outgoingLight+=(smoothstep(.988,.994,h)+.35*smoothstep(.990,.995,dot(normal,normalize(Vv+vec3(.50,-.45,.20)))))*(.25+.75*lk); }' : ''}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `flesh${rim}|${sss}|${env}|${kind}`; return m;
 }
@@ -54,7 +54,7 @@ const LOOKW = { run: .75, gallop: .8, walk: .55, idle: .8, carry: .3, curl: .1, 
 const RATE = { roar: 30, shout: 26, shock: 30, pain: 28 }, CYC = /^(run|gallop|walk|carry)$/;
 
 // ── 스프링 뼈: 뼈 끝이 뒤늦게 따라온다
-class Chain {
+export class Chain {
   constructor(bones, tip, o) { this.b = bones; this.o = { stiff: 60, drag: 6, grav: 0, ...o }; this.L = bones.map((b, i) => (bones[i + 1] ? bones[i + 1].position.clone() : tip.clone())); this.p = bones.map(() => V()); this.v = bones.map(() => V()); this.on = false; }
   reset() { this.on = false; }
   step(dt, col, sc) {
