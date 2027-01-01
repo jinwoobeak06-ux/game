@@ -1,7 +1,7 @@
 // 내 고양이: 조작, 고무 팔로 겨누기, 땅굴 들어가고 나가기
 import { Mover, clamp, hyp, DEN } from './phys.js';
 import { crawl, FL } from './tun.js';
-import { GATE, OUT } from './plan.js';
+import { OUT } from './plan.js';
 import { ITEM, REACH, Reach } from './sim.js';
 
 const HOLD = { hand: 1.25, cage: 1.7, dig: .85, up: .65, gadget: .4 }, see = o => o.tag === 'mouseonly' || o.tag === 'climb' || o.tag === 'cage';
@@ -27,7 +27,7 @@ export class Player {
   }
   // 땅파기 단추로 할 수 있는 일
   findDig() {
-    const s = this.s, c = this.c, m = this.m; if (c.jail || c.out || this.tumble > 0 || this.arm) return null; if (c.under) { const h = s.holes.find(h => !h.st && hyp(h.x - m.x, h.z - m.z) < 1.15); if (h) return { k: 'exit', n: '올라가기', h }; if (m.x < 1) return null; return s.holeOk(m.x, m.z) ? { k: 'up', n: '위로 뚫기', t: HOLD.up } : { off: 1, n: '위가 막혔어요' }; }
+    const s = this.s, c = this.c, m = this.m; if (c.jail || c.out || this.tumble > 0 || this.arm) return null; if (c.under) { const h = s.holes.find(h => !h.st && hyp(h.x - m.x, h.z - m.z) < 1.15); if (h) return { k: 'exit', n: '올라가기', h }; return s.holeOk(m.x, m.z) ? { k: 'up', n: '위로 뚫기', t: HOLD.up } : { off: 1, n: '위가 막혔어요' }; }
     if (m.y > s.ph.rug(m.x, m.z) + .06 || m.st !== 'ground' || m.x < 1) return null; return s.holeOk(m.x, m.z) ? { k: 'dig', n: '굴 파기', t: HOLD.dig } : { off: 1, n: '여긴 못 파요' };
   }
   shoot(X) { const c = this.c, h = X.h; this.arm = new Reach(c, X.k, X.k === 'loot' ? X.i : X.k === 'save' ? X.id : X.g, X.at || [h.x, h.y + .35, h.z]); this.arm.X = X; if (h) this.arm.w = h.w; this.out('arm'); }
@@ -67,17 +67,16 @@ export class Player {
   above(dt, I) {
     const s = this.s, m = this.m, c = this.c, M = s.mark; if (m.stk > 0 && I.jump) this.out('tap', 'trap'); m.step(dt, I);
     if (m.y < -1.05 && m.x > -.6) { const h = s.holes.find(h => !h.st && hyp(h.x - m.x, h.z - m.z) < 1.3); this.enter(h, m.x, m.z); return; }
-    if (m.x > -1.62 && m.x < -.4 && m.y < -1.4 && Math.abs(m.z - GATE) < 1.35) { this.enter(null, Math.max(m.x, -1.4), m.z); return; }
-    if (m.st === 'ground' && m.sp > 3 && (this.nz -= dt) <= 0) { this.nz = .32; this.req('noise', m.x, m.z, (m.sp > 8 ? 9 : 6.3) + Math.min(5, m.wt * .28), 'step'); }
+    if (m.st === 'ground' && m.sp > 3 && (this.nz -= dt) <= 0) { this.nz = .32; this.req('noise', m.x, m.z, m.sp > 8 ? 9 : 6.3, 'step'); }
     // 쥐가 깔아 둔 덫
     if (m.stk <= 0 && !(c.safe > 0)) for (const q of this.traps || []) if (q.off <= 0 && hyp(q.x - m.x, q.z - m.z) < .95 && m.y < .5) { q.off = 9; m.stk = 1.7; m.vx = m.vz = 0; m.dsh = 0; this.stopArm(); this.out('snap', q.i); this.req('show', 'snap', q.i); this.req('noise', m.x, m.z, 20, 'crash'); }
     const t = M.toaster[0]; if (this.toastCd <= 0 && hyp(t.x - m.x, (t.z - m.z) * 1.4) < 1.55 && m.y > 4.7 && m.y < 7.2 && m.vy <= .5) { this.toastCd = 1.6; m.vy = 18.4; m.st = 'air'; m.man = m.cl = null; m.air = 0; this.out('toast'); this.req('show', 'toast'); this.req('noise', m.x, m.z, 13, 'boing'); }
     const h = M.hot[0]; if (this.toastCd <= 0 && hyp(h.x - m.x, h.z - m.z) < 1.25 && m.y > 4.6 && m.y < 5.4 && m.st !== 'climb') { this.toastCd = .5; m.vy = 9.5; m.st = 'air'; this.out('hot'); this.req('noise', m.x, m.z, 14, 'meow'); }
     const d = M.drum[0]; if (this.toastCd <= 0 && hyp(d.x - m.x, d.z - m.z) < .7 && m.y > .6 && m.y < 1.4) { this.toastCd = 6; this.tumble = 1.5; this.stopArm(); this.out('drum'); }
-    const q = M.scale[0]; if (hyp(q.x - m.x, q.z - m.z) < 1 && m.y > .3 && m.y < .7 && m.st === 'ground') { if (!this.onScale) { this.onScale = 1; this.out('scale'); } } else this.onScale = 0; for (const e of m.ev) if (e[0] === 'splash') this.req('noise', m.x, m.z, 13, 'splash'); else if (e[0] === 'land' && e[1] > 13) this.req('noise', m.x, m.z, 9 + m.wt * .3, 'step');
+    const q = M.scale[0]; if (hyp(q.x - m.x, q.z - m.z) < 1 && m.y > .3 && m.y < .7 && m.st === 'ground') { if (!this.onScale) { this.onScale = 1; this.out('scale'); } } else this.onScale = 0; for (const e of m.ev) if (e[0] === 'splash') this.req('noise', m.x, m.z, 13, 'splash'); else if (e[0] === 'land' && e[1] > 13) this.req('noise', m.x, m.z, 9, 'step');
   }
   below(dt, I) {
-    const s = this.s, m = this.m, c = this.c; if (I.jump) { const D = this.dctx; if (D?.k === 'exit') return this.emerge(D.h); } const n = crawl(s.tun, m, dt, I); if (n) this.stat.dug += n * .25; if (m.dig) { if ((this.dn -= dt) <= 0) { this.dn = .5; this.req('noise', m.x, m.z, 9.5, 'dig'); this.out('scoop', n); } } if (m.x < -1.8 && Math.abs(m.z - GATE) < 2.4) { this.put(-2.75, DEN, clamp(m.z, GATE - .7, GATE + .7), -Math.PI / 2); m.vx = -3; }
+    const s = this.s, m = this.m, c = this.c; if (I.jump) { const D = this.dctx; if (D?.k === 'exit') return this.emerge(D.h); } const n = crawl(s.tun, m, dt, I); if (n) this.stat.dug += n * .25; if (m.dig) { if ((this.dn -= dt) <= 0) { this.dn = .5; this.req('noise', m.x, m.z, 9.5, 'dig'); this.out('scoop', n); } }
   }
   enter(h, x, z) { const m = this.m, c = this.c; this.stopArm(); m.man = m.cl = null; m.dsh = 0; m.vy = 0; m.y = FL; m.x = h ? h.x : x; m.z = h ? h.z : z; m.st = 'under'; c.under = true; c.fell = h ? { id: h.id, x: h.x, z: h.z, st: 0 } : null; if (this.s.tun.at(m.x, m.z) < 128) this.s.tun.carve(m.x, m.z, 1.05); this.out('under', !!h); }
   emerge(h) { const c = this.c, m = this.m; c.fell = null; this.put(h.x, this.s.ph.rug(h.x, h.z) + .02, h.z, m.yaw); m.vy = 7.2; m.vx = Math.sin(m.yaw) * 4.4; m.vz = Math.cos(m.yaw) * 4.4; m.st = 'air'; m.nohole = .6; this.out('emerge'); }

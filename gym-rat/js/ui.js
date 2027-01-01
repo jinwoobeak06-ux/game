@@ -1,5 +1,5 @@
 // 화면 위에 그리는 것들: 말풍선, 표시, 지도, 창
-import { HW, HD, DENZ, GATE, DOOR, NAME, COLOR } from './plan.js';
+import { HW, HD, DOOR, ENTRY, NAME, COLOR as COL } from './plan.js';
 import { clamp, hyp, DEN } from './phys.js';
 import { S, X0, Z0, NX, NZ } from './tun.js';
 import { LOOT, KINDS, won } from './loot.js';
@@ -11,8 +11,7 @@ export const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 // 물건 그림 (한 장에 8칸씩)
 export const li = k => { const i = KINDS.indexOf(k); return `<i class="li" style="background-position:${-(i % 8) * 44}px ${-Math.floor(i / 8) * 44}px"></i>`; }, nm8 = n => (n || '').replace(/ ?<.*>/, '').replace('하체는 언젠가 ', '').replace('금괴 세 개', '금괴');
 export const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11c4 0 7 4 7 7 0 4-4 3-7 3s-7 1-7-3c0-3 3-7 7-7zM4 8a2 2.500 0 1 1 .1 0zM9.500 5a2 2.500 0 1 1 .1 0zM15 5a2 2.500 0 1 1 .1 0zM20 8a2 2.500 0 1 1 .1 0z"/></svg>';
-const COL = COLOR;
-const Q = 8, OX = 18, OZ = 2;         // 지도 칸: 1단위 = 8점
+const Q = 8, OX = 5, OZ = 2;         // 지도 칸: 1단위 = 8점
 
 // 캔버스에 생선 모양 길을 낸다 (가운데 x,y, 반너비 w, 머리는 왼쪽)
 export function fishPath(g, x, y, w) { const k = w / 15; g.beginPath(); const p = (a, b) => [x + (a - 15.5) * k, y + (b - 11.3) * k]; g.moveTo(...p(1, 11.5)); g.bezierCurveTo(...p(6, 2.5), ...p(16, 2), ...p(22.5, 9)); g.lineTo(...p(30, 3)); g.quadraticCurveTo(...p(32, 11), ...p(30, 19.5)); g.lineTo(...p(22.5, 13.5)); g.bezierCurveTo(...p(16, 20.5), ...p(6, 20.5), ...p(1, 11.5)); g.closePath(); }
@@ -39,7 +38,7 @@ export class UI {
   }
   // 남은 시간, 봉투, 의뢰, 겨눈 물건
   clock(left, G, last) { const t = Math.ceil(left), m = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, c = $('clock'), op = G.open, w = `${op ? 'open ' : ''}${left < 31 ? 'last' : left < 61 ? 'hurry' : ''}`; if (this.ckT !== m) { this.ckT = m; $('ck').textContent = m; } if (this.ckC !== w) { this.ckC = w; c.className = w; } const d = Math.ceil(left - last), q = op ? '탈출구 열림!' : `탈출구까지 ${Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}`; if (this.ckQ !== q) { this.ckQ = q; $('ckl').textContent = q; } }
-  bag(c) { const v = won(c.bv || 0), n = c.bn ? c.bn + '개' : ''; if (this.bgV !== v) { this.bgV = v; $('bagv').textContent = v; } if (this.bgN !== n) { this.bgN = n; $('bagn').textContent = n; } const w = Math.min(1, (c.bw || 0) / 18), i = $('wt').firstChild, k = w > .72 ? 'h' : w > .4 ? 'm' : ''; i.style.width = Math.round(w * 100) + '%'; if (i.className !== k) i.className = k; }
+  bag(c) { const v = won(c.bv || 0), n = c.bn ? c.bn + '개' : ''; if (this.bgV !== v) { this.bgV = v; $('bagv').textContent = v; } if (this.bgN !== n) { this.bgN = n; $('bagn').textContent = n; } }
   missions(L) { $('mis').innerHTML = L.map(q => `<div class="${q.ok ? 'ok' : ''}"><i></i><span>${esc(q.n)}${q.g > 1 && !q.ok ? ` ${q.p}/${q.g}` : ''}</span></div>`).join(''); this.misT = Math.max(this.misT || 0, 4.5); }
   // 의뢰는 처음과 달라졌을 때만 보여 준다
   misStep(dt) { if (this.misT > -1) { this.misT -= dt; $('mis').classList.toggle('off', this.misT <= 0); } }
@@ -50,9 +49,9 @@ export class UI {
 
   // ── 지도
   plan(W) {
-    const c = this.base = document.createElement('canvas'); c.width = (HW + OX + 6) * Q; c.height = (HD + OZ * 2) * Q; const g = c.getContext('2d'); g.scale(Q, Q); g.translate(OX, OZ); g.fillStyle = '#3a2418'; g.fillRect(-OX, -OZ, 200, 100); g.fillStyle = COL.D; g.beginPath(); g.ellipse(-9.5, DENZ, 7.6, 8.6, 0, 0, 7); g.fill(); g.fillRect(-4, DENZ - 1, 5, 2); g.fillRect(-4, GATE - 1.1, 5, 2.2);
-    for (const k in COL) { const b = W.house.bounds[k]; if (!b || k === 'D') continue; g.fillStyle = COL[k]; g.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); } g.fillStyle = 'rgba(42,21,32,.20)'; for (const o of W.ph.all) { if (!o.s || o.x0 < 0 || o.y0 > 1.8 || o.y1 < .5 || o.tag === 'wall' || o.tag === 'flap') continue; if (o.k === 'c') { g.beginPath(); g.arc(o.x, o.z, o.r, 0, 7); g.fill(); } else g.fillRect(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0); }
-    g.fillStyle = '#3a2418'; for (const o of W.ph.all) if (o.tag === 'wall' && o.y0 < .1 && o.y1 > 9 && o.k === 'b') g.fillRect(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0); g.fillStyle = '#7ec46a'; g.fillRect(HW + 1, DOOR - 7.5, 6, 15); g.fillStyle = '#ee3a2e'; g.fillRect(HW - .4, DOOR - 1.2, 1.6, 2.4); this.tc = document.createElement('canvas'); this.tc.width = NX; this.tc.height = NZ; this.tv = -1;
+    const c = this.base = document.createElement('canvas'); c.width = (HW + OX + 6) * Q; c.height = (HD + OZ * 2) * Q; const g = c.getContext('2d'); g.scale(Q, Q); g.translate(OX, OZ); g.fillStyle = '#3a2418'; g.fillRect(-OX, -OZ, 200, 100);
+    for (const k in COL) { const b = W.house.bounds[k]; if (!b) continue; g.fillStyle = COL[k]; g.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); } g.fillStyle = 'rgba(42,21,32,.20)'; for (const o of W.ph.all) { if (!o.s || o.x0 < 0 || o.y0 > 1.8 || o.y1 < .5 || o.tag === 'wall' || o.tag === 'flap') continue; if (o.k === 'c') { g.beginPath(); g.arc(o.x, o.z, o.r, 0, 7); g.fill(); } else g.fillRect(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0); }
+    g.fillStyle = '#3a2418'; for (const o of W.ph.all) if (o.tag === 'wall' && o.y0 < .1 && o.y1 > 9 && o.k === 'b') g.fillRect(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0); g.fillStyle = '#7ec46a'; g.fillRect(HW + 1, DOOR - 7.5, 6, 15); g.fillStyle = '#ee3a2e'; g.fillRect(HW - .4, DOOR - 1.2, 1.6, 2.4); { const E = ENTRY; g.fillStyle = '#7fd0f0'; g.fillRect(E.x - 1.2, E.z - E.w / 2, 1.5, E.w); g.fillStyle = '#fff'; g.fillRect(E.x - .6, E.z - E.w / 2, .3, E.w); g.fillRect(E.x - 1.2, E.z - .15, 1.5, .3); } this.tc = document.createElement('canvas'); this.tc.width = NX; this.tc.height = NZ; this.tv = -1;
   }
   tun(T) { if (this.tv === T.ver) return; this.tv = T.ver; const g = this.tc.getContext('2d'), im = g.createImageData(NX, NZ); for (let i = 0; i < T.d.length; i++) if (T.d[i] >= 128) { im.data[i * 4] = 92; im.data[i * 4 + 1] = 48; im.data[i * 4 + 2] = 20; im.data[i * 4 + 3] = 190; } g.putImageData(im, 0, 0); }
   // 지도 위 표시. s: 1단위가 몇 점인지
@@ -63,6 +62,6 @@ export class UI {
     for (const p of this.pings || []) { g.strokeStyle = `rgba(238,58,46,${clamp(p.t, 0, 1)})`; g.lineWidth = .7 * k + .2; g.beginPath(); g.arc(p.x, p.z, (1 - p.t) * 5 + 1, 0, 7); g.stroke(); } if (G.open) up(HW, DOOR, () => { g.fillStyle = '#2fc79c'; g.strokeStyle = '#fff'; g.lineWidth = .5; g.beginPath(); g.arc(0, 0, 2.2, 0, 7); g.fill(); g.stroke(); });
   }
   mini(G, me, rot) { const c = $('mini'), g = c.getContext('2d'), n = c.width, z = n / 46; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#3a2418'; g.fillRect(0, 0, n, n); g.translate(n / 2, n / 2); g.rotate(rot); g.scale(z, z); g.translate(-me.x, -me.z); g.drawImage(this.base, -OX, -OZ, this.base.width / Q, this.base.height / Q); this.dots(g, G, me, 1.15, rot); }
-  big(c, G, me) { const w = Math.min(1160, Math.round(c.clientWidth * 2)); c.width = w; c.height = Math.round(w * this.base.height / this.base.width); const g = c.getContext('2d'), z = w / (this.base.width / Q); g.drawImage(this.base, 0, 0, c.width, c.height); g.scale(z, z); g.translate(OX, OZ); this.dots(g, G, me, 1.25); g.fillStyle = '#2a1520'; g.font = '3.6px "Black Han Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .8; g.lineJoin = 'round'; for (const k in NAME) { const b = this.v.world.h.bounds[k]; const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; g.strokeText(NAME[k], x, y); g.fillText(NAME[k], x, y); } g.strokeText('고양이 굴', -9, DENZ - 11); g.fillText('고양이 굴', -9, DENZ - 11); }
+  big(c, G, me) { const w = Math.min(1160, Math.round(c.clientWidth * 2)); c.width = w; c.height = Math.round(w * this.base.height / this.base.width); const g = c.getContext('2d'), z = w / (this.base.width / Q); g.drawImage(this.base, 0, 0, c.width, c.height); g.scale(z, z); g.translate(OX, OZ); this.dots(g, G, me, 1.25); g.fillStyle = '#2a1520'; g.font = '3.6px "Black Han Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .8; g.lineJoin = 'round'; for (const k in NAME) { const b = this.v.world.h.bounds[k]; const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; g.strokeText(NAME[k], x, y); g.fillText(NAME[k], x, y); } for (const [t, x, z, a] of [['들어온 창문', ENTRY.x - 2.9, ENTRY.z, -Math.PI / 2], ['탈출구', HW + 3.6, DOOR, Math.PI / 2]]) { g.save(); g.translate(x, z); g.rotate(a); g.font = '2.6px "Black Han Sans",sans-serif'; g.fillStyle = '#ffe9c4'; g.fillText(t, 0, 0); g.restore(); } }
   ping(x, z) { const L = this.pings ||= []; L.push({ x, z, t: 1 }); if (L.length > 6) L.shift(); }
 }

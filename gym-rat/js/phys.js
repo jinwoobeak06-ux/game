@@ -21,7 +21,7 @@ export class Phys {
   bot(o, x, z) { return o.k === 'r' ? this.top(o, x, z) - o.th : o.y0; }
   // 바닥에 깔린 양탄자·매트·널빤지의 두께
   rug(x, z) { let y = 0; for (const o of this.rugs) if (o.y > y && z > o.z0 && z < o.z1 && (o.rx ? ((x - o.x) / o.rx) ** 2 + ((z - o.z) / o.rz) ** 2 < 1 : x > o.x0 && x < o.x1)) y = o.y; return y; }
-  base(x, z) { if (x < -.7) return DEN + this.rug(x, z); for (const h of this.holes) if (!h.st && hyp(x - h.x, z - h.z) < .56) return DEN; return this.rug(x, z); }
+  base(x, z) { for (const h of this.holes) if (!h.st && hyp(x - h.x, z - h.z) < .56) return DEN; return this.rug(x, z); }
   over(o, x, z, r) { if (o.k === 'c') return hyp(x - o.x, z - o.z) < o.r + r; const dx = x - clamp(x, o.x0, o.x1), dz = z - clamp(z, o.z0, o.z1); return dx * dx + dz * dz < r * r + 1e-6; }
   // 발밑 높이와 머리 위 높이
   floor(x, z, y, r, up = STEP) { let g = this.base(x, z), on = null; for (const o of this.near(x - r, z - r, x + r, z + r)) { if (!o.s || !this.over(o, x, z, r)) continue; const t = this.top(o, x, z); if (t <= y + up + .02 && t > g) { g = t; on = o; } } if (this.mv && this.dyn) { const t = this.dyn.floor(x, z, y, r, up, g); if (t > g) { g = t; on = this.dyn.on; } } this.on = on; return g; }
@@ -52,8 +52,8 @@ export class Phys {
 }
 
 const RUN = 7.0, WALK = 2.5, G = 27;
-// 봉투가 무거울수록 느려진다
-export const slow = w => Math.max(.55, 1 / (1 + .020 * w));
+// 봉투는 얼마든지 담을 수 있다: 무거워도 느려지지 않는다
+export const slow = () => 1;
 // 고양이 한 마리의 움직임. in: {x,z(바라는 방향, 길이 0..1), jump, held, dash}
 export class Mover {
   constructor(ph) { this.p = ph; this.x = -9; this.y = DEN; this.z = 48; this.vx = this.vy = this.vz = 0; this.r = .34; this.h = .92; this.yaw = 0; this.st = 'air'; this.cd = 0; this.coy = 0; this.buf = 0; this.ev = []; this.sp = 0; this.wt = 0; this.armed = 0; this.air = 0; this.stk = 0; }

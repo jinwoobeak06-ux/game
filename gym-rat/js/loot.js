@@ -1,7 +1,7 @@
 // 훔칠 물건: 이름, 값, 무게, 크기, 귀한 정도(0..2), 어울리는 방. 판마다 다르게 놓는다
 import { rng, hyp } from './phys.js';
 import { SPOTS } from './spots.js';
-import { NAME, MID } from './plan.js';
+import { MID, HZ, HOUSE } from './plan.js';
 
 const L = (n, v, w, t, r, s = 1.15, o = {}) => ({ n, v, w, t, r, s, ...o });
 export const LOOT = {
@@ -14,12 +14,12 @@ export const LOOT = {
 export const KINDS = Object.keys(LOOT);
 // 도감 묶음: 다 모으면 한 번 큰 상금
 export const SETS = [{ k: 'fish', n: '대물', v: 8000, f: k => LOOT[k].fish }, { k: 't2', n: '귀한 물건', v: 5000, f: k => LOOT[k].t === 2 }, { k: 't1', n: '쏠쏠한 물건', v: 3000, f: k => LOOT[k].t === 1 }, { k: 't0', n: '잡동사니', v: 1500, f: k => LOOT[k].t === 0 }].map(s => ({ ...s, L: KINDS.filter(s.f) }));
-export const ROOMK = NAME;
+export { NAME as ROOMK } from './plan.js';
 const WT = [[.80, .20, 0], [.34, .60, .06], [.05, .50, .45], [0, .22, .78]];          // 자리마다 싼 것·쏠쏠한 것·귀한 것이 나올 확률
 
 // 한 판의 물건들. ev: 오늘의 사건, fish: 생선 자리들(sim이 고른다)
 export function spread(seed, players = 1, ev = {}) {
-  const r = rng(seed * 131 + 17), out = [], n = [9, 17, 11, 5].map((k, i) => Math.round(k * (1 + .22 * (players - 1)) * (i === 0 && ev.cash ? 1.3 : 1))), P = SPOTS.map(s => [s, r()]).sort((a, b) => a[1] - b[1]).map(a => a[0]), used = new Map(), rc = {};
+  const r = rng(seed * 131 + 17), out = [], n = [9, 17, 11, 5].map((k, i) => Math.round(k * (1 + .22 * (players - 1)) * (i === 0 && ev.cash ? 1.3 : 1))), P = SPOTS[HOUSE].map(s => [s, r()]).sort((a, b) => a[1] - b[1]).map(a => a[0]), used = new Map(), rc = {};
   const near = s => out.some(o => o.room === s[3] && Math.abs(o.y - s[1]) < 1.4 && hyp(o.x - s[0], o.z - s[2]) < (s[4] ? 1.7 : 5)), cnt = [0, 0, 0, 0];
   for (let pass = 0; pass < 2; pass++) for (const s of P) {
     const c = s[4]; if (cnt[c] >= n[c] || s.u === seed && 0 || near(s)) continue; if ((rc[s[3]] || 0) > 5 + players * 1.4 + (ev.room === s[3] ? 6 : 0) && !pass) continue;
@@ -27,6 +27,13 @@ export function spread(seed, players = 1, ev = {}) {
     const k = C[Math.floor(r() * C.length)], K = LOOT[k]; used.set(k, (used.get(k) || 0) + 1); cnt[c]++; rc[s[3]] = (rc[s[3]] || 0) + 1; out.push({ k, x: s[0], y: s[1], z: s[2], room: s[3], c, ry: (r() - .5) * 1.4 + face(s), v: Math.round(K.v * (.9 + r() * .2) * (ev.room === s[3] ? 1.5 : 1) / 10) * 10 });
   } return out;
 }
+// 여분: 판이 끝날 때까지 물건이 떨어지지 않게 미리 정해 둔다
+export function extra(seed, n, ev = {}) {
+  const r = rng(seed * 211 + 5), out = [], S = SPOTS[HOUSE].filter(s => s[4] < 3); for (let g = 0; out.length < n && g < n * 6; g++) {
+    const s = S[Math.floor(r() * S.length)], c = s[4]; if (out.some(o => hyp(o.x - s[0], o.z - s[2]) < .5 && Math.abs(o.y - s[1]) < 1)) continue; const q = r(), t = q < WT[c][0] ? 0 : q < WT[c][0] + WT[c][1] ? 1 : 2, C = KINDS.filter(k => LOOT[k].t === t && !LOOT[k].own && (LOOT[k].r.includes(s[3]) || r() < .10) && (!LOOT[k].floor || c === 0)); if (!C.length) continue;
+    const k = C[Math.floor(r() * C.length)], K = LOOT[k]; out.push({ k, x: s[0], y: s[1], z: s[2], room: s[3], c, ry: (r() - .5) * 1.4 + face(s), v: Math.round(K.v * (.9 + r() * .2) * (ev.room === s[3] ? 1.5 : 1) / 10) * 10 });
+  } return out;
+}
 // 물건이 방 가운데를 보게 놓는다
-const face = s => { const m = MID[s[3]]; return m ? Math.atan2(m[0] - s[0], m[1] - s[2]) : s[2] < 28 ? 0 : Math.PI; };
+const face = s => { const m = MID[s[3]]; return m ? Math.atan2(m[0] - s[0], m[1] - s[2]) : s[2] < HZ ? 0 : Math.PI; };
 export const won = v => Math.round(v).toLocaleString('ko-KR') + '원';

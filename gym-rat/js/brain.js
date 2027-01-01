@@ -1,9 +1,9 @@
 // 헬창쥐의 머릿속: 보고, 듣고, 쫓고, 딴짓한다
 import { clamp, hyp, turn, angd } from './phys.js';
-import { HW, HD, DENZ, GUARD as EXIT, PTS, CALL, BED } from './plan.js';
+import { HW, HD, GUARD as EXIT, PTS, CALL, BED } from './plan.js';
 export const M = { h: 9.4, r: 1.3, eye: 7.3 };
 // grip: 손바닥에서 이만큼 안에 있어야 잡힌다, lead: 고양이가 갈 곳을 얼마나 미리 내다보는지
-export const DIFF = [{ n: '쉬움', run: 5.45, see: .5, hear: .65, dive: 8.5, grip: .78, lead: .15, leap: .2, sleep: 40, lose: 1.1 }, { n: '보통', run: 6.25, see: .8, hear: .9, dive: 5.5, grip: .92, lead: .55, leap: 1.1, sleep: 30, lose: 1.5 }, { n: '헬창', run: 7.0, see: 1.05, hear: 1.05, dive: 3.4, grip: 1.03, lead: .8, leap: 1.9, sleep: 20, lose: 2.0 }];
+export const DIFF = [{ n: '쉬움', run: 5.45, see: .5, hear: .65, dive: 8.5, grip: .78, lead: .15, leap: .2, sleep: 15, lose: 1.1 }, { n: '보통', run: 6.25, see: .8, hear: .9, dive: 5.5, grip: .92, lead: .55, leap: 1.1, sleep: 15, lose: 1.5 }, { n: '헬창', run: 7.0, see: 1.05, hear: 1.05, dive: 3.4, grip: 1.03, lead: .8, leap: 1.9, sleep: 15, lose: 2.0 }];
 // 공격마다 손바닥이 실제로 닿는 자리(쥐 앞 기준 [옆, 높이, 앞])와 때.
 // c: 겨눈 곳이 굳는 때(그 뒤로 피하면 빗나간다), a~b: 손이 닿아 있는 동안, r: 팔이 더 움직일 수 있는 범위 [옆, 아래, 위, 뒤, 앞], T: 되풀이
 export const ATK = {
@@ -18,7 +18,7 @@ const LINE = {
 };
 export class Brain {
   // w: {ph, nav, cats:Map(id→{x,y,z,sp,st,out}), rnd, ev(kind,data), loot, holes, tun, mark}
-  constructor(w, diff = 1, idx = 0, n = 1) { this.w = w; this.idx = idx; const D = { ...DIFF[diff] }; if (w.day === 'sleepy') { D.sleep *= 2.2; D.run += .5; } if (w.day === 'dark') D.see *= .55; this.d = { ...D, run: D.run + .08 * (n - 1), see: D.see * (1 + .06 * (n - 1)), dive: D.dive * (1 - .05 * (n - 1)) }; if (idx) { this.d.run -= .9; this.d.see *= .7; this.d.dive *= 1.8; this.d.lead *= .6; this.d.sleep += 45; } this.bed = BED[idx ? 1 : 0]; this.x = this.bed.x; this.z = this.bed.z; this.y = this.bed.y; this.yaw = 0; this.v = 0; this.st = 'sleep'; this.t = 0; this.an = 'sleep'; this.aw = {}; this.rage = 0; this.cdDive = 3; this.cdToe = 8; this.cdEv = 22; this.cdThrow = 2; this.see = null; this.last = null; this.path = null; this.tick = 0; this.wake = 0; this.age = 0; this.say_ = 0; this.r = M.r; this.cdGone = 0; this.gt = 0; }
+  constructor(w, diff = 1, idx = 0, n = 1) { this.w = w; this.idx = idx; const D = { ...DIFF[diff] }; if (w.day === 'sleepy') { D.see *= .7; D.run += .5; } if (w.day === 'dark') D.see *= .55; this.d = { ...D, run: D.run + .08 * (n - 1), see: D.see * (1 + .06 * (n - 1)), dive: D.dive * (1 - .05 * (n - 1)) }; if (idx) { this.d.run -= .9; this.d.see *= .7; this.d.dive *= 1.8; this.d.lead *= .6; } this.bed = BED[idx ? 1 : 0]; this.x = this.bed.x; this.z = this.bed.z; this.y = this.bed.y; this.yaw = 0; this.v = 0; this.st = 'sleep'; this.t = 0; this.an = 'sleep'; this.aw = {}; this.rage = 0; this.cdDive = 3; this.cdToe = 8; this.cdEv = 22; this.cdThrow = 2; this.see = null; this.last = null; this.path = null; this.tick = 0; this.wake = 0; this.age = 0; this.say_ = 0; this.r = M.r; this.cdGone = 0; this.gt = 0; }
   emit(k, d = {}) { d.m = this.idx; this.w.ev(k, d); }
   say(k, force, x) { if (this.say_ > 0 && !force) return; const l = LINE[k]; this.say_ = 2.2; this.emit('say', { k, i: Math.floor(this.w.rnd() * l.length), ...x }); }
   static line(k, i, n) { let s = LINE[k][i % LINE[k].length]; if (n) { const c = n.charCodeAt(n.length - 1) - 44032, f = c >= 0 && c < 11172 && c % 28; s = s.replace('%#', n + (f ? '이' : '가')).replace('%', n); } return s; }
@@ -54,7 +54,7 @@ export class Brain {
   saw(h, id) { if (this.st === 'sleep' || /stun|slip|ouch|drink|mirror|carry|cageput|fury|toexit/.test(this.st) || this.trance > 0) return; const dx = h.hx - this.x, dz = h.hz - this.z, d = hyp(dx, dz); if (d > 26 || Math.abs(angd(this.yaw, Math.atan2(dx, dz))) > 1.15 || this.w.ph.ray(this.x, M.eye, this.z, h.x, h.y + .5, h.z) < .96) return; const c = this.w.cats.get(id); if (c && this.sees(c)) { this.aw[id] = 1; return; } if (/chase|grab|dive|swipe|throw|reach|peek|spot/.test(this.st)) return; this.say('theft', 1); this.aw[id] = Math.max(this.aw[id] || 0, .6); if (c) this.go(c.x + (this.w.rnd() - .5) * 5, c.z + (this.w.rnd() - .5) * 5, 'alert'); }
   // 있어야 할 물건이 없다!
   missing(dt) {
-    this.cdGone -= dt; if ((this.gt -= dt) > 0) return false; this.gt = .35; let b = null; for (const h of this.w.loot) { if (h.st === 0 || h.st === 4 || h.known || h.v < 120) continue; const dx = h.hx - this.x, dz = h.hz - this.z, d = hyp(dx, dz); if (d > 13 || d > 2.5 && Math.abs(angd(this.yaw, Math.atan2(dx, dz))) > 1.1 || this.w.ph.ray(this.x, M.eye, this.z, h.hx, h.hy + .6, h.hz) < .95) continue; h.known = 1; this.rage = Math.min(3, this.rage + h.v / 2600 * (LOVE.test(h.k) ? 1.6 : 1)); if (!b || h.v > b.v) b = h; }
+    this.cdGone -= dt; if ((this.gt -= dt) > 0) return false; this.gt = .35; let b = null; for (const h of this.w.loot) { if (h.st === 0 || h.st === 4 || h.st === 6 || h.known || h.v < 120) continue; const dx = h.hx - this.x, dz = h.hz - this.z, d = hyp(dx, dz); if (d > 13 || d > 2.5 && Math.abs(angd(this.yaw, Math.atan2(dx, dz))) > 1.1 || this.w.ph.ray(this.x, M.eye, this.z, h.hx, h.hy + .6, h.hz) < .95) continue; h.known = 1; this.rage = Math.min(3, this.rage + h.v / 2600 * (LOVE.test(h.k) ? 1.6 : 1)); if (!b || h.v > b.v) b = h; }
     if (!b || this.cdGone > 0 || this.mad) return false; this.cdGone = 10; this.say('gone', 1, { h: b.i }); this.gx = b.hx; this.gz = b.hz; this.to('gone', 'point'); return true;
   }
   s_gone(dt) { this.v *= Math.exp(-8 * dt); this.face(dt, this.gx, this.gz, 9); if (this.t < 1.15) return; let q = null, bd = 34; for (const c of this.w.cats.values()) { if (c.jail || c.out || c.under || c.x < 0) continue; const d = hyp(c.x - this.x, c.z - this.z); if (d < bd) { bd = d; q = c; } } if (q && this.w.rnd() < .55 + this.d.see * .3) this.go(q.x + (this.w.rnd() - .5) * 9, q.z + (this.w.rnd() - .5) * 9, 'alert'); else this.next(); }
@@ -64,7 +64,7 @@ export class Brain {
     const ex = this.x + Math.sin(this.yaw) * .8, ez = this.z + Math.cos(this.yaw) * .8, ey = this.eyeLow ? 1.1 : M.eye; if (this.w.ph.ray(ex, ey, ez, c.x, c.y + .62, c.z) < .985 && this.w.ph.ray(ex, ey, ez, c.x, c.y + .9, c.z) < .985) return 0; return 1 - d / 38;
   }
   perceive(dt) {
-    let best = null, bv = 0; for (const [id, c] of this.w.cats) { const s = this.sees(c), a = this.aw[id] || 0; const k = s ? 3.1 * s ** 1.3 * (c.sp > 7 ? 1.7 : c.sp > 3.2 ? 1.25 : c.sp > .4 ? .8 : .5) * (c.arm ? 1.7 : 1) * (c.sly || 1) * (1 + Math.min(.6, (c.bw || 0) * .035)) * this.d.see : 0; this.aw[id] = clamp(a + (s ? k * dt : -.30 * dt), 0, 1); if (s) { c.seenAt = this.age; if (this.tgt === id) this.last = [c.x, c.z, c.y]; } const v = this.aw[id] + (s ? .5 * s : 0) + (id === this.tgt ? .25 : 0); if (this.aw[id] >= 1 && v > bv) { bv = v; best = id; } }
+    let best = null, bv = 0; for (const [id, c] of this.w.cats) { const s = this.sees(c), a = this.aw[id] || 0; const k = s ? 3.1 * s ** 1.3 * (c.sp > 7 ? 1.7 : c.sp > 3.2 ? 1.25 : c.sp > .4 ? .8 : .5) * (c.arm ? 1.7 : 1) * (c.sly || 1) * this.d.see : 0; this.aw[id] = clamp(a + (s ? k * dt : -.30 * dt), 0, 1); if (s) { c.seenAt = this.age; if (this.tgt === id) this.last = [c.x, c.z, c.y]; } const v = this.aw[id] + (s ? .5 * s : 0) + (id === this.tgt ? .25 : 0); if (this.aw[id] >= 1 && v > bv) { bv = v; best = id; } }
     this.see = best; return best;
   }
   step(dt) {
@@ -88,7 +88,7 @@ export class Brain {
   s_wakeup() { if (this.t > 1.5) this.next(); }
   next() {                                           // 다음에 갈 곳: 생선 근처를 더 자주
     const w = this.w; if (this.mad === 1) return this.fury(); if (this.mad && (this.lp !== 'exit' || w.rnd() < .25)) { this.lp = 'exit'; return this.go(EXIT[0], EXIT[1] + (this.idx ? 1.8 : 0), 'toexit'); } if (this.cdEv <= 0 && !this.mad) { this.cdEv = 34 + w.rnd() * 22; const e = ['phone', 'dance', 'door'][Math.floor(w.rnd() * 3)]; const P = CALL[e]; this.emit('ring', { e }); this.go(P[0], P[1], 'event', { ek: e }); return; }
-    const left = {}; for (const h of w.loot) if (h.st === 0) left[h.room] = (left[h.room] || 0) + h.v; const hot = { has: k => (left[k] || 0) > 1500 }, L = PTS.map(p => { const d = hyp(p[0] - this.x, p[1] - this.z); return [p, (this.mad ? (p[0] > 55 && p[1] > 22 && p[1] < 42 ? 3 : .3) : hot.has(p[2]) ? 2.2 : 1) * (d < 5 ? .05 : 1) * (this.lp === p ? 0 : 1) * (.4 + w.rnd())]; }).sort((a, b) => b[1] - a[1]); const p = L[0][0]; this.lp = p; this.go(p[0], p[1], 'patrol', { act: p[3] });
+    const left = {}; for (const h of w.loot) if (h.st === 0) left[h.room] = (left[h.room] || 0) + h.v; const hot = { has: k => (left[k] || 0) > 1500 }, L = PTS.map(p => { const d = hyp(p[0] - this.x, p[1] - this.z); return [p, (this.mad ? (hyp(p[0] - EXIT[0], p[1] - EXIT[1]) < 24 ? 3 : .3) : hot.has(p[2]) ? 2.2 : 1) * (d < 5 ? .05 : 1) * (this.lp === p ? 0 : 1) * (.4 + w.rnd())]; }).sort((a, b) => b[1] - a[1]); const p = L[0][0]; this.lp = p; this.go(p[0], p[1], 'patrol', { act: p[3] });
   }
   s_patrol(dt) { this.an = 'walk'; if (this.walk(dt, 3.7 + this.rage * .35)) { const n = this.act; this.to('act', n); this.dur = n === 'look' ? 2.4 : 2.6 + this.w.rnd() * 2; if (/flex|dance|drink/.test(n)) this.say(n); return; } this.holeNear(); this.cheeseNear(); }
   holeNear() { for (const h of this.w.holes) if (!h.st && hyp(h.x - this.x, h.z - this.z) < 9 && this.w.nav.near(h.x, h.z, 3) && this.t > .4) { this.go(h.x, h.z, 'toplug', { hole: h }); return true; } }
@@ -107,7 +107,7 @@ export class Brain {
   s_spot(dt, c) { this.v *= Math.exp(-8 * dt); if (c) this.face(dt, c.x, c.z, 9); if (this.t > .62) this.to('chase', 'run'); }
   s_chase(dt, c, run) {
     if (!c || c.jail || c.out) { this.tgt = null; this.last = null; return this.next(); } const w = this.w, dx = c.x - this.x, dz = c.z - this.z, d = hyp(dx, dz), s = this.sees(c); this.an = 'run'; if (s) this.lost_ = 0; else this.lost_ = (this.lost_ || 0) + dt;
-    if (c.under || c.x < -.5) { const h = c.fell; this.tgt = null; this.aw = {}; if (h && hyp(h.x - this.x, h.z - this.z) < 16) return this.go(h.x, h.z, 'toplug', { hole: h, rush: 1 }); if (c.x < -.5 && hyp(this.x - 2, this.z - DENZ) < 14) { this.go(2.6, DENZ, 'topeek', { spot: [-1, DENZ] }); return; } return this.lost(); }
+    if (c.under) { const h = c.fell; this.tgt = null; this.aw = {}; if (h && hyp(h.x - this.x, h.z - this.z) < 16) return this.go(h.x, h.z, 'toplug', { hole: h, rush: 1 }); return this.lost(); }
     if (this.lost_ > this.d.lose) { this.say('lost'); return this.lost(); } if (!this.mad && d > 4.2) for (const h of w.loot) if (h.st === 2 && h.bait === 1 && w.t - h.ft > .35 && hyp(h.x - this.x, h.z - this.z) < 9) { h.bait = 2; if (w.rnd() < .62 + (LOVE.test(h.k) ? .3 : 0)) { this.say('back'); this.tgt = null; this.aw = {}; this.emit('bait', { i: h.i }); return this.go(h.x, h.z, 'tocheese', { ch: h }); } }
     const low = c.y < 1.75, roof = c.roof, aim = Math.abs(angd(this.yaw, Math.atan2(dx, dz)));
     if (roof && low) { if (d < 4.6 || this.path && this.pi >= this.path.length) { this.say('peek'); this.to('peek', 'peek', { spot: [c.x, c.z] }); return; } }
