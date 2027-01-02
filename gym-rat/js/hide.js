@@ -10,11 +10,12 @@ import { K } from './fx.js';
 import { LOOT, KINDS, won } from './loot.js';
 import { SKINS } from './skins.js';
 import { DIFF } from './brain.js';
+import { MUL } from './sim.js';
 import { MAPS } from './plan.js';
 import { warm } from './load.js';
 import { DAYS } from './sim.js';
 import { save, store, money, rank } from './save.js';
-import { $, el, esc } from './ui.js';
+import { $, el, esc, PAW } from './ui.js';
 import { SEAT } from './view.js';
 import { A } from './audio.js';
 
@@ -138,7 +139,7 @@ export class Hide {
   wire() {
     $('tpX').onclick = () => this.off(); $('tpG').onclick = () => this.start(); $('tpB').onclick = () => { A.sfx('click', {}); this.call(); };
     const seg = (id, L, k) => { $(id).innerHTML = L.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) this.pick(k, k === 'e' ? b.dataset.v : +b.dataset.v); }; };
-    seg('tpD', DIFF.map((d, i) => [i, `${d.n}<small>값 ×${['0.8', '1', '1.5'][i]}</small>`]), 'd'); seg('tpM', MAPS.map((m, i) => [i, `<img src="img/ui/map_${m.k}.webp" alt=""><b>${m.n}</b><small>${m.s}</small>`]), 'm'); seg('tpE', DAYS, 'e');
+    seg('tpD', DIFF.map((d, i) => [i, `<img src="img/ui/lv_${i}.webp" alt=""><b>${d.n}</b><i>${PAW}</i>`]), 'd'); seg('tpM', MAPS.map((m, i) => [i, `<img src="img/ui/map_${m.k}.webp" alt=""><b>${m.n}</b><small>${m.s}</small>`]), 'm'); seg('tpE', DAYS, 'e');
   }
   panel(dt) {
     const h = !this.lock && this.me.on >= 0 ? this.H[this.me.on] : null, on = !!h && /open|ready/.test(h.st) && !(this.offT > 0) && $('dlg').hidden && !this.g.shop.on, E = $('trip'), v = this.v; this.hold = on ? .3 : Math.max(0, (this.hold || 0) - dt);
@@ -146,7 +147,7 @@ export class Hide {
     if (!on && !this.hold) { if (this.pon >= 0) { this.pon = -1; this.rd = 0; E.hidden = true; if (!this.lock) v.cut = null; } return; } if (!h) return;
     const L = this.crew(h), q = this.eff(h), left = h.need - L.length, K = JSON.stringify([h.i, q.d, q.m, q.e, left, h.st, this.bots.length, L.map(c => [c.skin || save.skin, c.name])]); if (K === this.pk) return; this.pk = K; if (MAPS[q.m].k !== v.map) warm(MAPS[q.m].f);
     $('tpT').textContent = NAME[h.i] === '혼자 가기' ? '혼자 털기' : NAME[h.i] + ' 털기'; $('tpC').innerHTML = Array.from({ length: h.need }, (_, i) => { const c = L[i]; return c ? `<span>${this.g.ui.mug(c.mine ? save.skin : c.skin)}<small>${esc((c.mine ? save.name || '나' : c.name || '냥이').slice(0, 8))}</small></span>` : '<span class="no"><i>?</i><small>기다리는 중</small></span>'; }).join('');
-    for (const [id, x] of [['tpD', q.d], ['tpM', q.m], ['tpE', q.e]]) for (const b of $(id).children) b.classList.toggle('sel', b.dataset.v === String(x)); $('tpB').hidden = left <= 0 || this.bots.length > 0; const g = $('tpG'); g.disabled = left > 0 || h.st === 'ready'; g.textContent = left > 0 ? `${left}마리 더 필요해요` : '출발!'; this.tq = E.firstElementChild.offsetHeight / innerHeight;
+    $('tpL').textContent = `${DIFF[q.d].s} · 값 ×${MUL[q.d]}`; for (const b of $('tpD').children) b.classList.toggle('won', !!save.sets['lv' + b.dataset.v]); for (const [id, x] of [['tpD', q.d], ['tpM', q.m], ['tpE', q.e]]) for (const b of $(id).children) b.classList.toggle('sel', b.dataset.v === String(x)); $('tpB').hidden = left <= 0 || this.bots.length > 0; const g = $('tpG'); g.disabled = left > 0 || h.st === 'ready'; g.textContent = left > 0 ? `${left}마리 더 필요해요` : '출발!'; this.tq = E.firstElementChild.offsetHeight / innerHeight;
   }
   // 손에서 내려가면 부른 컴퓨터 냥이도 돌아간다
   fill(dt) { const h = this.me.on >= 0 ? this.H[this.me.on] : null; if (this.bots.length && !this.lock && (!h || this.bots[0].h !== h)) { if ((this.bye = (this.bye || 0) + dt) > 1.2) { for (const b of this.bots) this.drop(b.c.id); this.bots = []; this.bye = 0; } } else this.bye = 0; }

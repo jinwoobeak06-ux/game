@@ -6,7 +6,7 @@ import { Brain, DIFF } from './brain.js';
 import { LOOT, spread, extra } from './loot.js';
 import { HW, HD, DOOR, OUT, GUARD, DAYROOM, ENTRY, PERCH, FX } from './plan.js';
 
-export const TIME = 300, LAST = 20, REACH = 12.5, MUL = [.8, 1, 1.5], HALF = .5;
+export const TIME = 300, LAST = 20, REACH = 12.5, MUL = [.8, 1, 2], HALF = .5;
 // 생선 아홉 자리: k 모델, ry 머리 방향, 나머지는 놓는 자리 다듬기
 export const FISH = {
   '책장 꼭대기': { k: 'bream', ry: .1 }, '냉장고 꼭대기': { k: 'mackerel', ry: -1.45 }, '식탁 유리 돔': { k: 'puffer', ry: .75 }, '욕조 오리 등': { k: 'koi', ry: 1.07, y: 2.955, sag: .13, kz: -.40 }, '옷장 꼭대기': { k: 'angler', ry: -.85 },
@@ -29,7 +29,7 @@ const see = o => o.tag === 'mouseonly' || o.tag === 'climb';
 export class Sim {
   constructor(W, { diff = 1, seed = 1, solo = true, players = 1, live = true, day = null, empty = false } = {}) {
     Object.assign(this, W); this.W = W; this.rnd = rng(seed); this.seed = seed; this.diff = diff; this.solo = solo; this.n = players; this.t = 0; this.tun = new Tun(seed % 7 + 3); this.holes = this.ph.holes = []; this.hid = 1; this.cats = new Map(); this.out = []; this.shots = []; this.done = 0; this.phase = 'run'; this.open = false; this.bots = []; this.seq = 0; this.bust = 0; this.day = day || dayOf(seed); this.dayRoom = DAYROOM[Math.floor(rng(seed + 71)() * DAYROOM.length)];
-    this.ph.flap.off = false; this.ph.wet = this.day === 'wet'; this.gcd = {}; this.loot = []; if (!empty) this.fill(seed, players); this.items = (this.mark.item || []).map((m, i) => ({ i, k: m.n, x: m.x, y: m.y, z: m.z, hx: m.x, hy: m.y, hz: m.z, st: 0, by: null })); this.brains = [new Brain(this, diff, 0, players)]; if (this.day === 'two') this.brains.push(new Brain(this, diff, 1, players)); this.live = live; this.mul = MUL[diff];
+    this.ph.flap.off = false; this.ph.wet = this.day === 'wet'; this.gcd = {}; this.loot = []; if (!empty) this.fill(seed, players); this.items = (this.mark.item || []).map((m, i) => ({ i, k: m.n, x: m.x, y: m.y, z: m.z, hx: m.x, hy: m.y, hz: m.z, st: 0, by: null })); this.D = DIFF[diff]; this.brains = [new Brain(this, diff, 0, players)]; if (this.day === 'two' || this.D.pal) this.brains.push(new Brain(this, diff, 1, players)); this.live = live; this.mul = MUL[diff];
   }
   // 물건 놓기
   fill(seed, players) {
@@ -83,7 +83,7 @@ export class Sim {
   // 전축·전화기·자명종으로 쥐를 꾀어낸다
   gadget(id, k) { const c = this.cats.get(id); if (!this.can(c) || (this.gcd[k] || 0) > this.t) return false; this.gcd[k] = this.t + 45; this.ev('gadget', { k, id }); for (const b of this.brains) b.lure(k); return true; }
   // 친구 화면에서 쥐 손이 자기 고양이에게 닿았을 때
-  grabbed(id, m) { const c = this.cats.get(id), b = this.brains[m]; if (!c || !b || c.jail || c.out || c.safe > 0 || b.hold && b.st === 'carry' || /sleep|carry|cageput|slip|ouch|stun|drink|mirror|wakeup|fury/.test(b.st)) return false; b.got(id); return true; }
+  grabbed(id, m) { const c = this.cats.get(id), b = this.brains[m]; if (!c || !b || c.jail || c.out || c.safe > 0 || b.hold && b.st === 'carry' || /sleep|carry|cageput|slip|ouch|stun|drink|mirror|wakeup|fury|tired|scold/.test(b.st)) return false; b.got(id); return true; }
   meow(id) { const c = this.cats.get(id); if (!c || c.out) return false; this.ev('meow', { id }); if (!c.jail && !c.under) this.noise(c.x, c.z, 24, 'meow'); return true; }
   show(id, k, a) { this.ev('fx', { k, id, a }); return true; }
   remove(id) { const c = this.cats.get(id); if (!c) return; this.letgo(id); if (!c.out) for (const h of this.loot) if (h.st === 3 && h.by === id) { h.x = c.x + this.rnd() - .5; h.y = c.y + .6; h.z = c.z + this.rnd() - .5; this.loose(h, this.rnd() * 4 - 2, 4, this.rnd() * 4 - 2); } if (c.item !== null) this.lay(id, 1); for (const b of this.brains) { if (b.hold === id) { b.hold = null; b.next(); } if (b.tgt === id) b.tgt = null; } this.cats.delete(id); this.ev('bye', { id }); }
@@ -134,9 +134,12 @@ export class Reach {
   }
 }
 
+// 혼자 갈 때 따라오는 조수: 쉬우면 부지런하고 용감하다
+export const HELP = [{ lazy: .25, brave: 6, sly: .25, skill: 1 }, { lazy: 1, brave: 12, sly: .4 }, { lazy: 1.3, brave: 13, sly: .5 }];
+
 // ── 컴퓨터 고양이: 물건을 훔치고, 숨고, 친구를 구하고, 문이 열리면 달아난다
 export class Bot {
-  constructor(sim, id, o = {}) { this.s = sim; this.id = id; this.m = new Mover(sim.ph); this.c = sim.add(id, { bot: true, ...o }); this.m.put(this.c.x, 0, this.c.z, Math.PI / 2); this.st = 'wait'; this.t = 0; this.I = { x: 0, z: 0, jump: false, held: false, dash: false }; this.rnd = rng(sim.seed * 31 + sim.bots.length * 7 + 1); this.skill = o.skill ?? .8; this.max = o.max ?? 15; this.lazy = o.lazy ?? 0; this.idle = .6; this.bad = new Map(); sim.bots.push(this); }
+  constructor(sim, id, o = {}) { this.s = sim; this.id = id; this.m = new Mover(sim.ph); this.c = sim.add(id, { bot: true, ...o }); this.m.put(this.c.x, 0, this.c.z, Math.PI / 2); this.st = 'wait'; this.t = 0; this.I = { x: 0, z: 0, jump: false, held: false, dash: false }; this.rnd = rng(sim.seed * 31 + sim.bots.length * 7 + 1); this.skill = o.skill ?? .8; this.max = o.max ?? 15; this.lazy = o.lazy ?? 0; this.slow = o.slow ?? 0; this.brave = o.brave ?? 12; this.idle = .6; this.bad = new Map(); sim.bots.push(this); }
   set(st) { this.st = st; this.t = 0; this.path = null; this.rp = -1; this.k = 0; }
   // 훔칠 것 고르기: 값, 거리, 쥐와의 거리
   goal() {
@@ -153,13 +156,13 @@ export class Bot {
   to(x, z, k) { const m = this.m, d = hyp(x - m.x, z - m.z) || 1; this.I.x = (x - m.x) / d * k; this.I.z = (z - m.z) / d * k; return d < .5; }
   drop() { const a = this.arm; this.arm = null; this.c.arm = null; if (a?.full && a.k === 'loot') this.s.letgo(this.id); }
   stepArm(dt) {
-    const a = this.arm, s = this.s; if (!a) return; let got = 0, at = null; if (a.k === 'loot') { const h = s.loot[a.r]; if (a.ph < 2) at = [h.x, h.y + .35, h.z]; if (a.ph === 1 && !a.asked) { a.asked = 1; if (s.take(this.id, a.r)) { got = 1; a.w = h.w; } else { got = -1; this.bad.set(h.i, s.t + (h.dome === false && h.fish ? .5 : 20)); } } } else { const o = s.cats.get(a.r); if (!o?.jail || (o.jail === 'hand') !== !!a.handy) got = -1; else { if (a.ph < 2 && a.handy) { const b = s.brains[o.hold || 0]; at = [b.x + Math.sin(b.yaw) * 1.3, 5.2, b.z + Math.cos(b.yaw) * 1.3]; } if (a.ph === 1 && (a.p = (a.p || 0) + dt) > (a.handy ? 1.6 : 2.2)) { s.rescue(this.id, a.r); got = -1; } } }
+    const a = this.arm, s = this.s; if (!a) return; let got = 0, at = null; if (a.k === 'loot') { const h = s.loot[a.r]; if (a.ph < 2) at = [h.x, h.y + .35, h.z]; if (a.ph === 1 && !a.asked) { a.asked = 1; if (s.take(this.id, a.r)) { got = 1; a.w = h.w; } else { got = -1; this.bad.set(h.i, s.t + (h.dome === false && h.fish ? .5 : 20)); } } } else { const o = s.cats.get(a.r); if (!o?.jail || (o.jail === 'hand') !== !!a.handy) got = -1; else { if (a.ph < 2 && a.handy) { const b = s.brains[o.hold || 0]; at = [b.x + Math.sin(b.yaw) * 1.3, 5.2, b.z + Math.cos(b.yaw) * 1.3]; } if (a.ph === 1 && (a.p = (a.p || 0) + dt) > (a.handy ? 1.6 : 2.2) * s.D.save) { s.rescue(this.id, a.r); got = -1; } } }
     if (a.ph === 0 && got < 0) { a.ph = 2; a.t = 0; a.from = [...a.tip]; a.full = 0; } if (a.step(dt, at, got)) return; const full = a.full; this.arm = null; this.c.arm = null; if (a.k === 'loot' && full) { s.stash(this.id, a.r); this.c.emo = 'stow'; this.c.emoT = .34; }
   }
   step(dt) {
     const s = this.s, m = this.m, c = this.c, I = this.I, b = this.b = s.mouse(m.x, m.z); this.dt = dt; this.t += dt; I.x = I.z = 0; I.jump = I.dash = false; if (c.emoT > 0) { c.emoT -= dt; if (c.emoT <= 0) c.emo = null; } if (c.out) return; if (c.jail) { this.ch = null; this.drop(); m.put(c.x, c.y, c.z); c.st = 'ground'; c.sp = 0; if (c.jail === 'cage' && (this.cry = (this.cry || 0) - dt) < 0) { this.cry = 5 + this.rnd() * 4; c.rattle = 1.2; } this.st = 'wait'; this.idle = .4; return; } c.rattle = 0; m.wt = c.bw || 0; m.armed = this.arm ? 1 : 0;
-    const d = hyp(b.x - m.x, b.z - m.z), hot = (b.tgt === this.id && /chase|grab|dive|spot|hunt|reach|peek/.test(b.st) || d < 7 && b.st !== 'sleep' && b.st !== 'stun' && !/slip|ouch|drink|mirror/.test(b.st));
-    if (hot && this.st !== 'flee' && !(this.st === 'exit' && m.x > HW - 10 && d > 5)) { this.drop(); this.ch = null; this.set('flee'); } const f = this['b_' + this.st]; if (f) f.call(this, dt, d, hot);
+    const d = hyp(b.x - m.x, b.z - m.z), hot = (b.tgt === this.id && /chase|grab|dive|spot|hunt|reach|peek/.test(b.st) || d < 7 && b.st !== 'sleep' && b.st !== 'stun' && !/slip|ouch|drink|mirror|tired/.test(b.st));
+    this.ht = hot ? (this.ht || 0) + dt : 0; if (hot && this.ht >= (this.slow || 0) && this.st !== 'flee' && !(this.st === 'exit' && m.x > HW - 10 && d > 5)) { this.drop(); this.ch = null; this.set('flee'); } const f = this['b_' + this.st]; if (f) f.call(this, dt, d, hot);
     // 덮치려는 순간 옆으로 몸을 던진다 (가끔은 늦는다)
     if (b.tgt === this.id && /dive|grab/.test(b.st)) { if (b.t > .16 && b.t < .5 && !this.dg) { this.dg = 1; if (this.rnd() < this.skill * (b.st === 'dive' ? .8 : .42)) { this.sd = this.rnd() < .5 ? 1 : -1; this.sT = .42; } } } else this.dg = 0; if (this.sT > 0) { this.sT -= dt; I.x = Math.cos(b.yaw) * this.sd; I.z = -Math.sin(b.yaw) * this.sd; if (m.cd <= 0) I.dash = true; else if (m.st === 'ground') I.jump = I.held = true; }
     if (m.st === 'climb') I.jump = true; if (this.stuckT === undefined) this.stuckT = 0; if (hyp(I.x, I.z) > .3 && hyp(m.vx, m.vz) < .5 && m.st === 'ground') { this.stuckT += dt; if (this.stuckT > .35) { I.jump = I.held = true; if (this.stuckT > 2.2) { this.stuckT = 0; if (this.ch) this.bad.set(this.ch.i, s.t + 25); this.set('wait'); } } } else this.stuckT = Math.max(0, this.stuckT - dt);
@@ -167,7 +170,7 @@ export class Bot {
     if (s.open && m.x > OUT - .6) s.leave(this.id);
   }
   b_wait(dt) {
-    const s = this.s, m = this.m; if (this.t < this.idle) return; this.idle = .4 + this.rnd() * .6 + this.lazy * (1.5 + this.rnd() * 3); const j = [...s.cats.values()].find(c => c.jail === 'cage' && c.id !== this.id), g = s.mark.cage[0]; if (j && s.brains.every(q => hyp(q.x - g.x, q.z - g.z) > 12 || /sleep|stun|ouch|slip/.test(q.st)) && !s.bots.some(b => b !== this && b.st === 'save')) { this.who = j.id; return this.set('save'); }
+    const s = this.s, m = this.m; if (this.t < this.idle) return; this.idle = .4 + this.rnd() * .6 + this.lazy * (1.5 + this.rnd() * 3); const j = [...s.cats.values()].find(c => c.jail === 'cage' && c.id !== this.id), g = s.mark.cage[0]; if (j && s.brains.every(q => hyp(q.x - g.x, q.z - g.z) > (this.brave || 12) || /sleep|stun|ouch|slip|tired/.test(q.st)) && !s.bots.some(b => b !== this && b.st === 'save')) { this.who = j.id; return this.set('save'); }
     const left = TIME - s.t; if (!j && left < LAST + 34) { this.spot = null; return this.set('exit'); } this.ch = this.goal(); if (!this.ch) return this.set('hide'); this.at = this.stand(this.ch); if (!this.at) { this.bad.set(this.ch.i, s.t + 40); this.ch = null; this.idle = .05; return this.set('wait'); } this.set('go');
   }
   b_go() { const h = this.ch, s = this.s, m = this.m; if (this.arm) return; if (!h || h.st !== 0 && h.st !== 2) { this.ch = null; return this.set('wait'); } if (this.walk(this.at[0], this.at[1], this.b.st === 'sleep' ? .5 : 1, .7) || this.t > .4 && m.st === 'ground' && (this.k = (this.k + 1) % 12) === 0 && s.clear(m, h.x, h.y + .42, h.z, REACH - 1)) { if (s.clear(m, h.x, h.y + .42, h.z, REACH)) { this.arm = new Reach(this.c, 'loot', h.i, [h.x, h.y + .35, h.z]); this.arm.w = h.w; this.set('pull'); } else { this.bad.set(h.i, s.t + 30); this.set('wait'); } } if (this.t > 45) { this.bad.set(h.i, s.t + 40); this.set('wait'); } }
@@ -179,11 +182,11 @@ export class Bot {
   // 현관 가까이 숨어서 기다릴 곳
   perch() { const s = this.s, b = this.b; const P = PERCH; let best = [P[0] + 1, DOOR], bv = -1e9; for (let i = 0; i < 60; i++) { const x = P[0] + this.rnd() * P[2], z = P[1] + this.rnd() * P[3]; if (!s.navc.ok(x, z)) continue; const v = (s.ph.ceil(x, z, .9, .2) < 2.2 ? 9 : 0) + Math.min(20, hyp(x - b.x, z - b.z)) * .5 - hyp(x - HW, z - DOOR) * .35; if (v > bv) { bv = v; best = [x, z]; } } return best; }
   b_exit(dt) {
-    const s = this.s, m = this.m, left = TIME - s.t, clear = s.brains.every(b => hyp(b.x - HW + 2, b.z - DOOR) > 11 || /stun|slip|ouch|drink|mirror|carry/.test(b.st) || b.tgt && b.tgt !== this.id && /chase|grab|dive/.test(b.st)); if (s.open && m.x > HW - 5 && Math.abs(m.z - DOOR) < 2.4) { this.to(HW + .8, DOOR, 1); if (m.cd <= 0 && this.rnd() < .1) this.I.dash = true; return; }
+    const s = this.s, m = this.m, left = TIME - s.t, clear = s.brains.every(b => hyp(b.x - HW + 2, b.z - DOOR) > 11 || /stun|slip|ouch|drink|mirror|carry|tired/.test(b.st) || b.tgt && b.tgt !== this.id && /chase|grab|dive/.test(b.st)); if (s.open && m.x > HW - 5 && Math.abs(m.z - DOOR) < 2.4) { this.to(HW + .8, DOOR, 1); if (m.cd <= 0 && this.rnd() < .1) this.I.dash = true; return; }
     if (s.open && (clear || left < 14 || m.x > HW - 13 && hyp(this.b.x - m.x, this.b.z - m.z) > 9)) this.walk(HW - 3, DOOR, 1, .8); else { if (!this.spot) this.spot = this.perch(); if (hyp(m.x - this.spot[0], m.z - this.spot[1]) > 1.4) this.walk(this.spot[0], this.spot[1], .8, 1); } const j = [...s.cats.values()].find(c => c.jail === 'cage' && c.id !== this.id); if (j && left > 28 && this.t > 2) { this.spot = null; this.set('wait'); this.idle = .1; }
   }
   b_flee(dt, d, hot) {
-    const s = this.s, m = this.m, b = this.b; if (this.t > 1.2 && !hot && d > 9) { this.spot = null; this.idle = .3; return this.set('wait'); }
+    const s = this.s, m = this.m, b = this.b; if (this.t > 1.2 && !hot && d > 9 || /tired|stun|slip|ouch|drink|mirror/.test(b.st) && d > 2.4) { this.spot = null; this.idle = .3; return this.set('wait'); }
     if (!this.spot || this.t - this.spT > 2.4) { this.spT = this.t; let best = null, bv = -1e9; const N = s.navc; for (let i = 0; i < 46; i++) { const a = this.rnd() * 6.28, r = 3 + this.rnd() * 17, x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r; if (!N.ok(x, z)) continue; const dm = hyp(x - b.x, z - b.z), roof = s.ph.ceil(x, z, .9, .2) < 2.2 ? 1 : 0, away = ((x - m.x) * (m.x - b.x) + (z - m.z) * (m.z - b.z)) / (r * Math.max(1, d)); const v = dm * .5 + away * 5 + roof * 7 - r * .28; if (v > bv) { bv = v; best = [x, z]; } } this.spot = best || [m.x, m.z]; this.rp = Math.min(this.rp, 1); }
     if (this.walk(this.spot[0], this.spot[1], 1)) { const roof = s.ph.ceil(m.x, m.z, m.y + .9, .2) < 2.4; if (!roof || b.st === 'reach' || b.st === 'peek' && this.rnd() < .03) this.spot = null; } if (d < 5.2 && m.cd <= 0 && this.rnd() < this.skill * .2) this.I.dash = true; if (this.c.bn > 2 && d < 5 && this.rnd() < .012 * this.skill) s.toss(this.id);
   }

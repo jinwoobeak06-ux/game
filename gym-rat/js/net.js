@@ -4,7 +4,7 @@ import { MAPS } from './plan.js';
 import { DAYS } from './sim.js';
 import { SKIN, HAT, SHAPE } from './skins.js';
 
-const VER = 11, ST = ['ground', 'air', 'climb', 'swim', 'mantle', 'under'], WK = [null, 'dig'], EM = [null, 'meow', 'win', 'wave', 'stow', 'toss'], AK = ['miss', 'loot', 'save', 'gadget'], ACT = [null, 'dance', 'laugh', 'win', 'pose', 'wave', 'think', 'nap', 'sit'];
+const VER = 12, ST = ['ground', 'air', 'climb', 'swim', 'mantle', 'under'], WK = [null, 'dig'], EM = [null, 'meow', 'win', 'wave', 'stow', 'toss'], AK = ['miss', 'loot', 'save', 'gadget'], ACT = [null, 'dance', 'laugh', 'win', 'pose', 'wave', 'think', 'nap', 'sit'];
 const num = (v, d = 0, lo = -200, hi = 400) => typeof v === 'number' && isFinite(v) ? clamp(v, lo, hi) : d, int = (v, d, lo, hi) => num(v, d, lo, hi) | 0, r2 = v => Math.round(v * 100) / 100, arr = (v, n) => Array.isArray(v) ? v.slice(0, n) : [], now = () => performance.now() / 1000, bytes = s => new TextEncoder().encode(s).length;
 const OK = new Set(['take', 'stash', 'letgo', 'toss', 'rescue', 'grabItem', 'lay', 'hole', 'gadget', 'grabbed', 'meow', 'show', 'leave', 'noise']);
 const dayOk = e => DAYS.some(d => d[0] === e) ? e : 'rand', msOk = s => Array.isArray(s) ? { d: int(s[0], 1, 0, 2), m: int(s[1], 0, 0, MAPS.length - 1), e: dayOk(s[2]), t: int(s[3], 0, 0, 1e6) } : null;
@@ -115,6 +115,6 @@ export class Net {
   }
   // 방장이 나가면 가장 먼저 들어온 사람이 이어받는다
   adopt(G) {
-    const L = this.people().filter(p => !p.H); if (this.R && L[0] && !L[0].me) { this.lost = 1.5; return; } const s = G.sim, crew = [...s.cats.values()].filter(c => c.rm && !c.out).map(c => ({ skin: c.skin, name: c.name, x: c.jail ? -99 : c.x, y: c.y, z: c.z })); G.host = true; this.ishost = true; this.lost = 0; s.live = true; for (const [id, c] of s.cats) if (c.rm) { for (const h of s.loot) if (h.by === id && (h.st === 1 || h.st === 3)) s.loose(h, 0, 2, 0); s.cats.delete(id); } for (const h of s.loot) { h.air = false; if (h.st === 4) { h.st = 2; h.vx = h.vy = h.vz = 0; } if (h.st === 2) h.vx = h.vy = h.vz = 0; } for (const b of s.brains) { b.y = 0; b.hold = null; b.ch = null; b.aw = {}; b.tgt = null; for (const c of s.cats.values()) if (c.jail === 'hand') c.jail = false; if (b.st !== 'sleep') b.next(); } this.en = this.seen; this.ev = []; this.done = {}; this.on('host', crew);
+    const L = this.people().filter(p => !p.H); if (this.R && L[0] && !L[0].me) { this.lost = 1.5; return; } const s = G.sim, crew = [...s.cats.values()].filter(c => c.rm && !c.out).map(c => ({ skin: c.skin, name: c.name, x: c.jail ? -99 : c.x, y: c.y, z: c.z })); G.host = true; this.ishost = true; this.lost = 0; s.live = true; for (const [id, c] of s.cats) if (c.rm) { for (const h of s.loot) if (h.by === id && (h.st === 1 || h.st === 3)) s.loose(h, 0, 2, 0); s.cats.delete(id); } for (const h of s.loot) { h.air = false; if (h.st === 4) { h.st = 2; h.vx = h.vy = h.vz = 0; } if (h.st === 2) h.vx = h.vy = h.vz = 0; } for (const b of s.brains) { b.y = b.st === 'sleep' ? b.bed.y : 0; b.hold = null; b.ch = null; b.aw = {}; b.tgt = null; for (const c of s.cats.values()) if (c.jail === 'hand') c.jail = false; if (b.st !== 'sleep') b.next(); } this.en = this.seen; this.ev = []; this.done = {}; this.on('host', crew);
   }
 }
